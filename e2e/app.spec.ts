@@ -85,6 +85,29 @@ test('no começo do mês, avisa o que falta pagar do mês que passou', async ({ 
   await expect(page.getByRole('link', { name: /^Falta pagar/ })).toBeHidden()
 })
 
+test('"Todos" junta compras e contas fixas, com o mesmo total da tela do mês', async ({ page }) => {
+  await entrar(page, emailDe())
+  await criarConta(page, 'Aluguel', '1.350,00', '10')
+  await anotar(page, '50,00', 'Padaria Aurora')
+  await expect(total(page)).toHaveText(/1\.400,00/)
+
+  await page.getByRole('link', { name: 'Ver onde gastei' }).click()
+  await expect(page.getByRole('radio', { name: 'Todos' })).toBeChecked()
+  await expect(total(page)).toHaveText(/1\.400,00/)
+  await expect(page.locator('.lista li')).toHaveText([/^Padaria Aurora/, /^Aluguel/])
+
+  await page.getByRole('button', { name: /^Aluguel/ }).click()
+  await page.getByLabel('Valor em janeiro').fill('1.450,00')
+  await page.getByRole('button', { name: 'Salvar valor' }).click()
+  await expect(total(page)).toHaveText(/1\.500,00/)
+
+  await page.getByRole('searchbox').fill('aluguel')
+  await expect(total(page)).toHaveText(/1\.450,00/)
+  await page.getByRole('searchbox').fill('')
+  await page.getByRole('radio', { name: 'Por loja' }).check()
+  await expect(total(page)).toHaveText(/50,00/)
+})
+
 test('parcelamento mostra a parcela e termina no mês certo', async ({ page }) => {
   await entrar(page, emailDe())
   await page.getByRole('button', { name: 'Adicionar conta' }).click()
@@ -116,6 +139,7 @@ test('gasto manual entra no total, no limite e no detalhe', async ({ page }) => 
   await expect(page.getByText('Perto do limite no dia a dia')).toBeVisible()
 
   await page.getByRole('link', { name: 'Ver onde gastei' }).click()
+  await page.getByRole('radio', { name: 'Por dia' }).check()
   await expect(page.getByRole('heading', { name: 'quinta-feira, 14' })).toBeVisible()
   await page.getByRole('radio', { name: 'Por categoria' }).check()
   await page.locator('summary', { hasText: 'Lanches' }).click()

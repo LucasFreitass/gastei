@@ -37,14 +37,8 @@ const simplificar = (texto: string) =>
     .toLowerCase()
     .trim()
 
-/** Procura no nome da loja e no da categoria, sem ligar para acentos. */
-export function buscar(
-  gastos: Gasto[],
-  texto: string,
-  nomeDaCategoria: (gasto: Gasto) => string = (gasto) => gasto.categoria,
-): Gasto[] {
+/** Procura na descrição de cada item, sem ligar para acentos. */
+export function buscar<T>(itens: T[], texto: string, descrever: (item: T) => string): T[] {
   const procurado = simplificar(texto)
-  return gastos.filter((gasto) =>
-    simplificar(`${gasto.loja} ${nomeDaCategoria(gasto)}`).includes(procurado),
-  )
+  return itens.filter((item) => simplificar(descrever(item)).includes(procurado))
 }

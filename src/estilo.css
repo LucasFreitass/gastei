@@ -344,6 +344,10 @@ details[open] > summary .abre::after {
   gap: 1rem;
 }
 
+.filtros .escolha span {
+  padding-inline: 0.75rem;
+}
+
 .filtros legend {
   position: absolute;
   clip-path: inset(50%);
