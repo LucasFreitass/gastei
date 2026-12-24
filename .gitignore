@@ -1,0 +1,27 @@
+# Dados reais: faturas, extratos e anotações nunca vão para o repositório
+dados-pessoais/
+*.xls
+*.xlsx
+*.ofx
+*.csv
+*.pdf
+
+# Dependências e build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Segredos
+.env
+.env.*
+!.env.example
+.dev.vars*
+
+# Sistema e ferramentas
+.DS_Store
+*.log
+.wrangler/
+.claude/settings.local.json
+test-results/
+playwright-report/
