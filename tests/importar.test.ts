@@ -1,0 +1,39 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, expect, test } from 'vitest'
+import { Banco, mudar } from '../src/dados/banco.ts'
+import { importar } from '../src/dados/importar.ts'
+import { contasDoMes } from '../src/dominio/contas.ts'
+import type { ContaDoMes } from '../src/dominio/tipos.ts'
+import { conta, gasto } from './fabrica.ts'
+
+const cartao = conta({ nome: 'Cartão', tipo: 'fatura', valor: 0, dia: 7 })
+let banco: Banco
+
+beforeEach(async () => {
+  banco = new Banco(crypto.randomUUID())
+  await mudar(banco, { tabela: 'contas', acao: 'gravar', dados: cartao })
+})
+
+const ler = async () =>
+  contasDoMes([cartao], await banco.registros.toArray(), '2026-12')[0] as ContaDoMes
+
+test('grava as compras, apaga os enganos e atualiza a conta', async () => {
+  const engano = gasto()
+  await mudar(banco, { tabela: 'gastos', acao: 'gravar', dados: engano })
+  const novos = [gasto({ valor: 500 }), gasto({ valor: 700 })]
+  await importar(banco, { novos, apagar: [engano], conta: await ler(), total: 90000 })
+  expect((await banco.gastos.toArray()).map(({ valor }) => valor).sort()).toEqual([500, 700])
+  expect(await ler()).toMatchObject({ valor: 90000, vencimento: '2027-01-07', pagaEm: null })
+})
+
+test('não muda o valor de uma fatura já paga', async () => {
+  const paga = { ...(await ler()), valor: 80000, pagaEm: '2027-01-05' }
+  await importar(banco, { novos: [], apagar: [], conta: paga, total: 90000 })
+  expect(await banco.registros.count()).toBe(0)
+})
+
+test('sem nada novo, não envia nada', async () => {
+  const antes = await banco.pendencias.count()
+  await importar(banco, { novos: [], apagar: [], conta: null, total: 90000 })
+  expect(await banco.pendencias.count()).toBe(antes)
+})

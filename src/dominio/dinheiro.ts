@@ -6,6 +6,9 @@ export function formatar(valor: Centavos): string {
   return formato.format(valor / 100)
 }
 
+export const somar = (itens: { valor: Centavos }[]): Centavos =>
+  itens.reduce((soma, { valor }) => soma + valor, 0)
+
 const MAXIMO: Centavos = 999_999_999
 
 /**

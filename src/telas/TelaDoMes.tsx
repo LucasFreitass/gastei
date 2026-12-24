@@ -52,9 +52,14 @@ export function TelaDoMes({ mes }: { mes: Mes }) {
               <dd>{formatar(resumo.diaADia)}</dd>
             </div>
           </dl>
-          <Link href={`/${mes}/gastos`} className="atalho">
-            Ver onde gastei
-          </Link>
+          <div className="linha">
+            <Link href={`/${mes}/gastos`} className="atalho">
+              Ver onde gastei
+            </Link>
+            <Link href="/importar" className="atalho">
+              Importar fatura
+            </Link>
+          </div>
         </section>
 
         {mesDe(hoje) === mes && <FaltaDoMesAnterior mes={mes} hoje={hoje} />}

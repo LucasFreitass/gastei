@@ -39,6 +39,12 @@ A mesma compra pode chegar por mais de uma entrada. O app junta as que têm o me
 
 **Custo:** uma compra cujo valor mudou entre a autorização e a fatura não casa sozinha. Ela vai para uma lista de conferência.
 
+A lista de conferência só traz o que foi anotado dentro do período da fatura. Os dois últimos dias ficam de fora, porque uma compra recente pode ainda não ter aparecido nela.
+
+### Parcelas
+
+A fatura traz cada parcela com a data da compra, que pode ser de meses atrás. Quando essa data é de outro mês, a parcela conta no dia 1 do mês da fatura. Parcelas de números diferentes nunca são tratadas como a mesma compra, mesmo com valor igual.
+
 ## 4. Dinheiro em centavos inteiros
 
 Em ponto flutuante, `0.1 + 0.2` não dá `0.3`. Todo valor é um inteiro em centavos e só vira texto na tela. Um texto ambíguo é recusado, em vez de virar um palpite.
@@ -83,3 +89,21 @@ Os testes rodam o mesmo SQL da publicação em um Postgres em memória. Eles con
 ## 11. A demonstração é o próprio app
 
 O endereço com `?demo` abre o app com dados inventados, em um banco local separado e sem nuvem. As datas partem do dia de hoje, e tudo recomeça a cada visita.
+
+## 12. A fatura é lida no aparelho
+
+O arquivo não sai do celular. Só as compras conferidas são gravadas.
+
+**Como funciona:** o tipo do arquivo é reconhecido pelo conteúdo, não pelo nome. Um `.xlsx` é um zip com XML, então basta o fflate para abri-lo. O PDF usa o pdf.js, que é pesado e só carrega na hora de ler uma fatura. O leitor junta os textos pela posição na página, porque um PDF não guarda linhas nem colunas.
+
+**Conferência:** o app soma o que leu e compara com o total da fatura. Se não bater, avisa e mostra a diferença, em vez de gravar um valor errado em silêncio. O CSV não traz o total, então não tem essa conferência.
+
+**Custo:** se o banco mudar o formato do arquivo, o leitor precisa ser ajustado. Os testes montam faturas inventadas em cada formato.
+
+### Nome da loja sem a cidade
+
+Algumas faturas colam a cidade no nome da loja e cortam o texto. O app remove a cidade com a lista de municípios do IBGE, que ocupa 52 KB. Sem isso, a mesma loja em duas cidades viraria duas, e a categoria corrigida em uma não valeria para a outra.
+
+### Sem o menu Compartilhar no iPhone
+
+O ideal seria tocar em "Compartilhar" no app do banco e escolher o Gastei. O Safari não permite que um app web [receba arquivos assim](https://caniuse.com/mdn-manifests_webapp_share_target). Por isso, o arquivo é salvo no aparelho e escolhido dentro do app.

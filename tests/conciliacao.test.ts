@@ -1,12 +1,13 @@
-import { expect, test } from 'vitest'
-import { conciliar } from '../src/dominio/conciliacao.ts'
-import type { LinhaDaFatura } from '../src/dominio/tipos.ts'
+import { describe, expect, test } from 'vitest'
+import { conciliar, datarParcelas } from '../src/dominio/conciliacao.ts'
+import type { Gasto, LinhaDaFatura } from '../src/dominio/tipos.ts'
 import { gasto } from './fabrica.ts'
 
 const linha = (dados: Partial<LinhaDaFatura> = {}): LinhaDaFatura => ({
   data: '2027-01-10',
   loja: 'LOJA 0042',
   valor: 1000,
+  parcela: null,
   ...dados,
 })
 
@@ -35,20 +36,72 @@ test('importar a mesma fatura de novo não cria nada', () => {
 test('com valor igual, escolhe a data mais próxima', () => {
   const longe = gasto({ data: '2027-01-07' })
   const perto = gasto({ data: '2027-01-10' })
-  const { casados, semPar } = conciliar([linha()], [longe, perto])
-  expect(casados[0]?.gasto).toBe(perto)
-  expect(semPar).toEqual([longe])
+  expect(conciliar([linha()], [longe, perto]).casados[0]?.gasto).toBe(perto)
 })
 
 test('além de três dias, não junta', () => {
   const anotado = gasto({ data: '2027-01-06' })
-  const { novas, semPar } = conciliar([linha()], [anotado])
-  expect(novas).toHaveLength(1)
-  expect(semPar).toEqual([anotado])
+  expect(conciliar([linha()], [anotado]).novas).toHaveLength(1)
 })
 
 test('Pix não é procurado na fatura do cartão', () => {
   const { novas, semPar } = conciliar([linha()], [gasto({ meio: 'pix' })])
   expect(novas).toHaveLength(1)
   expect(semPar).toEqual([])
+})
+
+describe('para conferir', () => {
+  const fatura = [
+    linha({ data: '2027-01-05', valor: 100 }),
+    linha({ data: '2027-01-20', valor: 200 }),
+  ]
+  const conferir = (dados: Partial<Gasto>) => conciliar(fatura, [gasto(dados)]).semPar.length
+
+  test('o que foi anotado no cartão e não veio na fatura', () => {
+    expect(conferir({ data: '2027-01-10' })).toBe(1)
+  })
+
+  test('fora do período, a compra pode estar em outra fatura', () => {
+    expect(conferir({ data: '2027-01-04' })).toBe(0)
+    expect(conferir({ data: '2027-01-25' })).toBe(0)
+  })
+
+  test('uma compra de ontem ainda pode aparecer', () => {
+    expect(conferir({ data: '2027-01-19' })).toBe(0)
+  })
+
+  test('o que veio da fatura de outro cartão não entra', () => {
+    expect(conferir({ data: '2027-01-10', origem: 'importacao' })).toBe(0)
+  })
+})
+
+describe('parcelas', () => {
+  const parcela = (numero: number) => ({ numero, total: 3 })
+
+  test('contam no mês da fatura, não no da compra', () => {
+    const linhas = [
+      linha({ data: '2026-10-31', parcela: parcela(3) }),
+      linha({ data: '2027-01-20', parcela: parcela(1) }),
+      linha({ data: '2026-12-29' }),
+    ]
+    expect(datarParcelas(linhas, '2027-01').map(({ data }) => data)).toEqual([
+      '2027-01-01',
+      '2027-01-20',
+      '2026-12-29',
+    ])
+  })
+
+  test('antecipadas na mesma fatura, cada uma casa só com ela mesma', () => {
+    const anotada = gasto({ parcela: parcela(2) })
+    const { casados, novas } = conciliar(
+      [linha({ parcela: parcela(3) }), linha({ parcela: parcela(2) })],
+      [anotada],
+    )
+    expect(casados.map((par) => par.linha.parcela?.numero)).toEqual([2])
+    expect(novas.map((nova) => nova.parcela?.numero)).toEqual([3])
+  })
+
+  test('uma anotação sem parcela ainda casa com ela', () => {
+    expect(conciliar([linha({ parcela: parcela(1) })], [gasto()]).novas).toEqual([])
+  })
 })

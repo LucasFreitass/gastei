@@ -8,7 +8,7 @@ App para saber, no meio do mês, quanto já gastei e o que ainda falta pagar, se
 
 <img src="docs/assets/app.png" alt="Tela do mês nos modos claro e escuro: total gasto, ritmo do dia a dia em relação ao limite e contas do mês com o botão Paguei">
 
-> **Em construção.** Já dá para controlar contas e anotar gastos à mão, com ou sem internet. A importação da fatura e a automação do iPhone são as próximas etapas. Veja o [andamento](#andamento).
+> **Em construção.** Já dá para controlar contas, anotar gastos à mão e importar a fatura do cartão, com ou sem internet. A automação do iPhone é a próxima etapa. Veja o [andamento](#andamento).
 
 ## O problema
 
@@ -26,7 +26,7 @@ O Gastei parte de duas ideias:
 | Total do mês | Soma contas fixas, parcelas e dia a dia. Uma régua compara o gasto com o ponto do mês em que você está. | 1 |
 | Contas a pagar | Valor, vencimento e um toque em "Paguei". O que vence no começo do mês fecha o mês anterior. | 1 |
 | Gasto manual | Valor e categoria, para Pix, dinheiro ou o que escapar. | 1 |
-| Importação da fatura | Lê Excel e PDF, com a fatura aberta ou fechada, sem repetir o que já foi anotado. | 2 |
+| Importação da fatura | Lê Excel, CSV e PDF no próprio aparelho, com a fatura aberta ou fechada. Você confere o que é novo antes de gravar. | 2 |
 | Automação do iPhone | A compra no cartão é anotada na hora, com o app fechado. | 3 |
 | Avisos | Lembra dos vencimentos e avisa em 80% e 100% do limite. | 4 |
 | Versão para computador | O mesmo endereço se adapta sozinho à tela larga. | 5 |
@@ -37,7 +37,8 @@ A mesma compra pode chegar pela automação, pela fatura e à mão. O app precis
 
 - dois pedágios de mesmo valor no mesmo dia continuam sendo dois;
 - importar a mesma fatura duas vezes não cria nada;
-- o que não casar com a fatura vai para conferência, em vez de sumir.
+- o que não casar com a fatura vai para conferência, em vez de sumir;
+- se a soma das compras lidas não bater com o total da fatura, o app avisa.
 
 O código está em [`conciliacao.ts`](src/dominio/conciliacao.ts), e os casos, em [`conciliacao.test.ts`](tests/conciliacao.test.ts).
 
@@ -50,7 +51,7 @@ flowchart LR
     UI[Telas em React] --> Regras[Regras do domínio]
     UI <--> Copia[(Cópia local)]
   end
-  Fatura[Excel ou PDF] -. etapa 2 .-> UI
+  Fatura[Excel, CSV ou PDF] --> UI
   Copia <-- fila de mudanças --> PG
 ```
 
@@ -59,12 +60,13 @@ Toda mudança é gravada primeiro no aparelho e entra em uma fila. Com internet,
 | Pasta | Conteúdo |
 |---|---|
 | `src/dominio` | Regras puras: total do mês, contas, conciliação, categorias e dinheiro |
+| `src/fatura` | Leitura dos arquivos de fatura |
 | `src/dados` | Cópia local, fila de envio e conversa com a nuvem |
 | `src/telas` e `src/componentes` | Interface em React |
 | `supabase/migrations` | Tabelas, permissões e a função de sincronização |
 | `tests` e `e2e` | Testes das regras, do banco e do app inteiro |
 
-**Em uso:** React, TypeScript, Vite, PWA, IndexedDB (Dexie), Supabase (Postgres), Vitest, PGlite, Playwright, Biome e GitHub Actions.
+**Em uso:** React, TypeScript, Vite, PWA, IndexedDB (Dexie), Supabase (Postgres), pdf.js, fflate, Vitest, PGlite, Playwright, Biome e GitHub Actions.
 
 As escolhas e o que foi descartado estão em [Decisões técnicas](docs/decisoes.md).
 
@@ -107,7 +109,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 
 - [x] Regras de total do mês, conciliação, categorias e leitura de valores
 - [x] **Etapa 1:** banco, login, contas fixas, gasto manual e uso sem internet
-- [ ] **Etapa 2:** importação de Excel e PDF
+- [x] **Etapa 2:** importação de Excel, CSV e PDF
 - [ ] **Etapa 3:** automação do iPhone
 - [ ] **Etapa 4:** avisos de vencimento e de limite
 - [ ] **Etapa 5:** versão para computador, com a tela larga bem aproveitada

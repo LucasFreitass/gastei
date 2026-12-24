@@ -91,5 +91,18 @@ export interface Ajustes {
 export interface LinhaDaFatura {
   data: Data
   loja: string
+  /** Em compra parcelada, é o valor da parcela. Negativo é estorno. */
   valor: Centavos
+  parcela: Parcela | null
+}
+
+/** Uma fatura lida de um arquivo, já sem os pagamentos. */
+export interface Fatura {
+  /** Nulo quando o arquivo não informa. */
+  vencimento: Data | null
+  /** O que falta pagar dela. */
+  total: Centavos
+  linhas: LinhaDaFatura[]
+  /** Quanto a soma das linhas difere do que o arquivo diz. Nulo se ele não diz. */
+  diferenca: Centavos | null
 }

@@ -1,0 +1,234 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useMemo, useState } from 'react'
+import { useLocation } from 'wouter'
+import { banco } from '../dados/atual.ts'
+import { importar } from '../dados/importar.ts'
+import { aprender, categorizar } from '../dominio/categorias.ts'
+import { conciliar, datarParcelas } from '../dominio/conciliacao.ts'
+import { contasDoMes, mesQueFecha } from '../dominio/contas.ts'
+import { diaEMes, mesDe, nomeDoMes } from '../dominio/datas.ts'
+import { formatar, somar } from '../dominio/dinheiro.ts'
+import { agrupar } from '../dominio/grupos.ts'
+import {
+  CATEGORIAS,
+  type Categoria,
+  type ContaDoMes,
+  type Fatura,
+  type Gasto,
+  type LinhaDaFatura,
+  type Mes,
+} from '../dominio/tipos.ts'
+import { useHoje, useNomeDaCategoria } from '../ganchos.ts'
+import { Escolha } from './Campos.tsx'
+
+const NENHUMA = 'nenhuma'
+
+interface Props {
+  fatura: Fatura
+  aoTrocar: () => void
+}
+
+/** Mostra o que é novo, o que já existia e o que precisa de conferência. */
+export function RevisaoDaFatura({ fatura, aoTrocar }: Props) {
+  const mes = fatura.vencimento && mesQueFecha(fatura.vencimento)
+  const guardados = useLiveQuery(async () => {
+    const [gastos, contas, registros] = await Promise.all([
+      banco.gastos.toArray(),
+      banco.contas.toArray(),
+      banco.registros.toArray(),
+    ])
+    const doMes = mes ? contasDoMes(contas, registros, mes) : []
+    return { gastos, faturas: doMes.filter(({ tipo }) => tipo === 'fatura') }
+  }, [mes])
+
+  return guardados ? (
+    <Conferencia fatura={fatura} mes={mes} aoTrocar={aoTrocar} {...guardados} />
+  ) : null
+}
+
+const comoGasto = (linha: LinhaDaFatura, categoria: Categoria): Gasto => ({
+  ...linha,
+  id: crypto.randomUUID(),
+  categoria,
+  origem: 'importacao',
+  meio: 'cartao',
+})
+
+/** A conta que vence mais perto da fatura, com folga para fim de semana. */
+function contaDaFatura(faturas: ContaDoMes[], vencimento: string | null) {
+  const dias = ({ vencimento: dia }: ContaDoMes) =>
+    Math.abs(Date.parse(dia) - Date.parse(vencimento ?? '')) / (24 * 60 * 60 * 1000)
+  return faturas.filter((conta) => dias(conta) <= 3).sort((a, b) => dias(a) - dias(b))[0]
+}
+
+interface PropsConferencia extends Props {
+  mes: Mes | null
+  gastos: Gasto[]
+  faturas: ContaDoMes[]
+}
+
+function Conferencia({ fatura, mes, gastos, faturas, aoTrocar }: PropsConferencia) {
+  const [, irPara] = useLocation()
+  const hoje = useHoje()
+  const nomeDaCategoria = useNomeDaCategoria()
+  const [categorias, setCategorias] = useState<ReadonlyMap<string, Categoria>>(new Map())
+  const [apagar, setApagar] = useState<ReadonlySet<string>>(new Set())
+  const [conta, setConta] = useState(() => contaDaFatura(faturas, fatura.vencimento)?.id ?? NENHUMA)
+
+  const { novos, casados, semPar } = useMemo(() => {
+    const linhas = mes ? datarParcelas(fatura.linhas, mes) : fatura.linhas
+    const { novas, ...resto } = conciliar(linhas, gastos)
+    const aprendidas = aprender(gastos)
+    const novos = novas.map((linha) => comoGasto(linha, categorizar(linha.loja, aprendidas)))
+    return { novos, ...resto }
+  }, [fatura, mes, gastos])
+  const lojas = agrupar(novos, 'loja')
+
+  async function gravar() {
+    await importar(banco, {
+      novos: lojas.flatMap(({ chave, gastos: daLoja }) =>
+        daLoja.map((gasto) => ({ ...gasto, categoria: categorias.get(chave) ?? gasto.categoria })),
+      ),
+      apagar: semPar.filter(({ id }) => apagar.has(id)),
+      conta: faturas.find(({ id }) => id === conta) ?? null,
+      total: fatura.total,
+    })
+    const ultima = fatura.linhas
+      .map(({ data }) => mesDe(data))
+      .sort()
+      .at(-1)
+    irPara(`/${mes ?? ultima}/gastos`)
+  }
+
+  const marcar = (id: string) =>
+    setApagar((antes) => {
+      const depois = new Set(antes)
+      if (!depois.delete(id)) depois.add(id)
+      return depois
+    })
+
+  return (
+    <>
+      <section>
+        <h1>Fatura{mes && ` de ${nomeDoMes(mes, hoje)}`}</h1>
+        <p className="total menor">{formatar(fatura.total)}</p>
+        {fatura.vencimento && <p className="apoio">Vence em {diaEMes(fatura.vencimento)}</p>}
+        <dl className="dupla">
+          <div>
+            <dt>Compras na fatura</dt>
+            <dd>{formatar(somar(fatura.linhas))}</dd>
+          </div>
+          <div>
+            <dt>Já anotadas</dt>
+            <dd>
+              {casados.length} de {fatura.linhas.length}
+            </dd>
+          </div>
+        </dl>
+        <button type="button" className="discreto" onClick={aoTrocar}>
+          Escolher outro arquivo
+        </button>
+      </section>
+
+      {fatura.diferenca !== null && fatura.diferenca !== 0 && (
+        <p className="cartao erro" role="alert">
+          A soma das compras lidas não bateu com o total da fatura: diferença de{' '}
+          {formatar(Math.abs(fatura.diferenca))}. Alguma linha pode ter ficado de fora. Confira
+          antes de importar.
+        </p>
+      )}
+
+      {faturas.length > 0 && (
+        <Escolha
+          rotulo="Atualizar o valor de qual conta?"
+          nome="conta"
+          opcoes={[
+            ...faturas.map(({ id, nome }) => ({ valor: id, texto: nome })),
+            { valor: NENHUMA, texto: 'Nenhuma' },
+          ]}
+          escolhida={conta}
+          aoEscolher={setConta}
+        />
+      )}
+
+      {semPar.length > 0 && (
+        <section>
+          <h2>Para conferir</h2>
+          <p className="apoio">
+            Você anotou no cartão, mas não está nesta fatura. Se foi engano, marque para apagar.
+          </p>
+          <ul className="lista">
+            {semPar.map(({ id, loja, data, valor }) => (
+              <li key={id}>
+                <label className="nome marcar">
+                  <input type="checkbox" checked={apagar.has(id)} onChange={() => marcar(id)} />
+                  <span>
+                    {loja}
+                    <small>{diaEMes(data)}</small>
+                  </span>
+                </label>
+                <span className="valor">{formatar(valor)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {lojas.length > 0 && (
+        <section>
+          <header className="linha">
+            <h2>Compras novas</h2>
+            <strong>{formatar(somar(novos))}</strong>
+          </header>
+          <p className="apoio">A categoria que você escolher vale para as próximas compras.</p>
+          <ul className="lista novas">
+            {lojas.map(({ chave, total, gastos: daLoja }) => (
+              <li key={chave}>
+                <div className="nome">
+                  {daLoja[0]?.loja}
+                  <small>{descrever(daLoja)}</small>
+                  <select
+                    aria-label={`Categoria de ${daLoja[0]?.loja}`}
+                    value={categorias.get(chave) ?? daLoja[0]?.categoria}
+                    onChange={(evento) =>
+                      setCategorias(
+                        new Map(categorias).set(chave, evento.target.value as Categoria),
+                      )
+                    }
+                  >
+                    {CATEGORIAS.map((categoria) => (
+                      <option key={categoria} value={categoria}>
+                        {nomeDaCategoria(categoria)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <span className="valor">{formatar(total)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {lojas.length === 0 && <p>Todas as compras desta fatura já estão anotadas.</p>}
+
+      <div className="barra">
+        <button type="button" className="botao" onClick={() => void gravar()}>
+          {novos.length === 0
+            ? 'Concluir'
+            : `Importar ${novos.length} ${novos.length === 1 ? 'compra' : 'compras'}`}
+        </button>
+      </div>
+    </>
+  )
+}
+
+function descrever(gastos: Gasto[]): string {
+  const [primeiro] = gastos
+  if (!primeiro) return ''
+  if (gastos.length > 1) {
+    return `${gastos.length} ${gastos.every(({ parcela }) => parcela) ? 'parcelas' : 'compras'}`
+  }
+  const { data, parcela } = primeiro
+  return diaEMes(data) + (parcela ? ` · parcela ${parcela.numero} de ${parcela.total}` : '')
+}
