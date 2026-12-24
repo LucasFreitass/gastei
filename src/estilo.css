@@ -8,8 +8,10 @@
   --marca: #d6f24b;
   --atencao: #ffc24b;
   --estourou: #ff8a75;
+  --alerta: #b3261e;
   font-family: "Archivo Variable", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+  line-height: 1.4;
   background: var(--fundo);
   color: var(--tinta);
 }
@@ -21,6 +23,7 @@
     --tinta: #eef1f6;
     --apoio: #a3aec4;
     --trilho: #323c50;
+    --alerta: #ff9d8f;
   }
 }
 
@@ -29,12 +32,33 @@
   margin: 0;
 }
 
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--apoio);
+  outline-offset: 2px;
+}
+
 main {
   display: grid;
   gap: 2rem;
   max-width: 30rem;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 1rem) 1.25rem calc(env(safe-area-inset-bottom) + 2rem);
+  padding: calc(env(safe-area-inset-top) + 1rem) 1.25rem calc(env(safe-area-inset-bottom) + 6.5rem);
 }
 
 h1,
@@ -43,7 +67,10 @@ h2 {
   font-weight: 600;
 }
 
-.exemplo,
+h2::first-letter {
+  text-transform: uppercase;
+}
+
 .apoio,
 small,
 dt {
@@ -51,13 +78,77 @@ dt {
   font-size: 0.875rem;
 }
 
+.linha {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dupla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.carregando {
+  padding: 40vh 1.25rem 0;
+  text-align: center;
+}
+
+/* Navegação */
+
+nav.linha {
+  justify-content: flex-start;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+}
+
+nav a {
+  display: grid;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  place-items: center;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+nav a:first-child {
+  justify-items: start;
+}
+
+nav .mes {
+  font-weight: 600;
+}
+
+nav .mes::first-letter {
+  text-transform: uppercase;
+}
+
+nav .mes {
+  display: inline-block;
+  min-width: 6rem;
+  text-align: center;
+}
+
+nav .ajustes {
+  margin-left: auto;
+  color: var(--apoio);
+}
+
+/* Total do mês */
+
 .total {
   margin: 0.25rem 0 0.5rem;
-  font-size: clamp(2.75rem, 15vw, 4rem);
+  font-size: clamp(2.5rem, 14.5vw, 4rem);
   font-weight: 750;
   font-stretch: 82%;
   letter-spacing: -0.02em;
   line-height: 1.05;
+}
+
+.total.menor {
+  font-size: 2.25rem;
 }
 
 /* O traço do marca-texto fica atrás da metade de baixo do número. */
@@ -76,11 +167,8 @@ mark {
   }
 }
 
-.divisao {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  margin-top: 1.25rem;
+dl {
+  margin: 1.25rem 0 0.75rem;
 }
 
 dd {
@@ -88,29 +176,57 @@ dd {
   font-weight: 650;
 }
 
-.ritmo {
+.atalho,
+.discreto {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--apoio);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.apagar,
+.atrasadas,
+.erro {
+  color: var(--alerta);
+}
+
+/* Régua do dia a dia */
+
+.cartao {
   padding: 1.25rem;
   border-radius: 1rem;
   background: var(--cartao);
 }
 
-.ritmo[data-aviso="atencao"] {
+[data-aviso="atencao"] {
   --marca: var(--atencao);
 }
 
-.ritmo[data-aviso="estourou"] {
+[data-aviso="estourou"] {
   --marca: var(--estourou);
 }
 
 .regua {
   position: relative;
+  display: block;
   height: 1.25rem;
   margin: 2.25rem 0 0.75rem;
   border-radius: 0.25rem;
   background: var(--trilho);
 }
 
+.regua.fina {
+  height: 0.375rem;
+  margin: 0.5rem 0 0;
+}
+
 .usado {
+  display: block;
   height: 100%;
   border-radius: inherit;
   background: var(--marca);
@@ -134,58 +250,279 @@ dd {
   transform: translateX(-50%);
 }
 
-header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 0.5rem;
-}
+/* Listas */
 
-ul {
+.lista {
   padding: 0;
+  margin-top: 0.5rem;
   list-style: none;
 }
 
-li {
-  display: grid;
-  grid-template-columns: 1fr auto 5.25rem;
+.lista li {
+  display: flex;
   gap: 0.875rem;
   align-items: center;
-  padding: 0.75rem 0;
+  min-height: 3.75rem;
   border-top: 1px solid var(--trilho);
 }
 
 .nome {
+  flex: 1;
+  min-width: 0;
+  padding: 0.625rem 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
+  text-align: left;
 }
 
-small {
+.nome small {
   display: block;
   font-weight: 400;
 }
 
-li[data-paga="true"] .valor {
+.valor {
+  white-space: nowrap;
+}
+
+[data-paga="true"] .valor {
   color: var(--apoio);
 }
 
-button {
+[data-atrasada="true"] small {
+  color: var(--alerta);
+}
+
+.pagar {
+  width: 5.25rem;
   min-height: 2.75rem;
-  border: 0;
   border-radius: 0.625rem;
   background: var(--tinta);
   color: var(--fundo);
-  font: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
-  cursor: pointer;
 }
 
-button[aria-pressed="true"] {
+.pagar[aria-pressed="true"] {
   background: none;
   box-shadow: inset 0 0 0 1.5px var(--trilho);
   color: var(--apoio);
 }
 
-button:focus-visible {
+.atrasadas {
+  display: block;
+  padding: 0.75rem 0;
+  font-weight: 600;
+}
+
+.grupo summary {
+  padding: 0.75rem 0;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.grupo summary::-webkit-details-marker {
+  display: none;
+}
+
+.abre::after {
+  content: "";
+  display: inline-block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-left: 0.625rem;
+  border: solid var(--apoio);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.1875rem) rotate(45deg);
+}
+
+details[open] > summary .abre::after {
+  transform: rotate(225deg);
+}
+
+.filtros {
+  display: grid;
+  gap: 1rem;
+}
+
+.filtros legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+/* Ações e avisos */
+
+.botao {
+  width: 100%;
+  min-height: 3.25rem;
+  border-radius: 0.875rem;
+  background: var(--tinta);
+  color: var(--fundo);
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.botao:disabled {
+  opacity: 0.6;
+}
+
+.perigo {
+  background: var(--alerta);
+}
+
+.barra {
+  position: fixed;
+  inset: auto 0 0;
+  max-width: 30rem;
+  padding: 1.5rem 1.25rem calc(env(safe-area-inset-bottom) + 1rem);
+  margin: 0 auto;
+  background: linear-gradient(transparent, var(--fundo) 1.5rem);
+}
+
+.situacao {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 30rem;
+  padding: calc(env(safe-area-inset-top) + 0.75rem) 1.25rem 0;
+  margin: 0 auto;
+  color: var(--apoio);
+  font-size: 0.875rem;
+}
+
+.situacao + main {
+  padding-top: 0.5rem;
+}
+
+/* Formulários */
+
+form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.campo {
+  display: grid;
+  gap: 0.375rem;
+  font-weight: 600;
+}
+
+input:not([type="radio"], [type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0 0.875rem;
+  border: 1.5px solid var(--trilho);
+  border-radius: 0.625rem;
+  appearance: none;
+  background: var(--cartao);
+  font-size: 1.0625rem;
+  font-weight: 400;
+}
+
+input.grande:not([type="radio"], [type="checkbox"]) {
+  min-height: 4rem;
+  font-size: 1.875rem;
+  font-weight: 700;
+}
+
+input::placeholder {
+  color: var(--apoio);
+  opacity: 0.7;
+}
+
+.escolha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.escolha legend {
+  padding: 0 0 0.375rem;
+  font-weight: 600;
+}
+
+.escolha label {
+  position: relative;
+}
+
+.escolha input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.escolha span {
+  display: grid;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border-radius: 0.625rem;
+  box-shadow: inset 0 0 0 1.5px var(--trilho);
+  place-items: center;
+  font-size: 0.9375rem;
+}
+
+.escolha input:checked + span {
+  background: var(--tinta);
+  box-shadow: none;
+  color: var(--fundo);
+  font-weight: 600;
+}
+
+.escolha input:focus-visible + span {
   outline: 3px solid var(--apoio);
   outline-offset: 2px;
+}
+
+.marcar {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+.marcar input {
+  width: 1.375rem;
+  height: 1.375rem;
+  accent-color: var(--tinta);
+}
+
+.folha {
+  width: 100%;
+  max-width: 30rem;
+  max-height: 92dvh;
+  padding: 0;
+  margin: auto auto 0;
+  border: 0;
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: var(--fundo);
+  color: inherit;
+}
+
+.folha::backdrop {
+  background: rgb(10 14 22 / 55%);
+}
+
+.folha-conteudo {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1rem 1.25rem calc(env(safe-area-inset-bottom) + 1.5rem);
+}
+
+.entrada {
+  gap: 1.5rem;
+  padding-top: 18vh;
+}
+
+.entrada h1 {
+  font-size: 3rem;
+  font-weight: 750;
+  font-stretch: 82%;
+  line-height: 1;
 }

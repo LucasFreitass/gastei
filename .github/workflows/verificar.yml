@@ -26,3 +26,21 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  app:
+    name: App no Chrome e no Safari
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: resultados
+          path: test-results

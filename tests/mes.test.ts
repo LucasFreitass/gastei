@@ -1,14 +1,8 @@
 import { describe, expect, test } from 'vitest'
-import { parteDoMes, resumirMes } from '../src/dominio/mes.ts'
-import type { ContaDoMes } from '../src/dominio/tipos.ts'
-import { gasto } from './fabrica.ts'
+import { resumirMes } from '../src/dominio/mes.ts'
+import { contaDoMes, gasto } from './fabrica.ts'
 
-const aluguel: ContaDoMes = {
-  id: 'aluguel',
-  nome: 'Aluguel',
-  valor: 100000,
-  vencimento: '2027-01-10',
-}
+const aluguel = contaDoMes()
 const base = { mes: '2027-01', contas: [aluguel], gastos: [], limiteDiaADia: 50000 }
 
 describe('quanto já gastei no mês', () => {
@@ -24,6 +18,13 @@ describe('quanto já gastei no mês', () => {
     expect(resumo.faltaPagar).toBe(0)
   })
 
+  test('a fatura falta pagar, mas não soma de novo no total', () => {
+    const fatura = contaDoMes({ tipo: 'fatura', valor: 70000 })
+    const resumo = resumirMes({ ...base, contas: [aluguel, fatura] })
+    expect(resumo.total).toBe(100000)
+    expect(resumo.faltaPagar).toBe(170000)
+  })
+
   test('a parcela entra no fixo, e a compra avulsa no dia a dia', () => {
     const gastos = [
       gasto({ valor: 20000, parcela: { numero: 2, total: 10 } }),
@@ -37,10 +38,19 @@ describe('quanto já gastei no mês', () => {
     })
   })
 
-  test('só entra o que é do mês', () => {
+  test('assinatura não gasta o limite do dia a dia', () => {
+    const gastos = [gasto({ valor: 4000, categoria: 'Assinaturas' })]
+    expect(resumirMes({ ...base, gastos })).toMatchObject({ fixo: 104000, diaADia: 0 })
+  })
+
+  test('só entram os gastos do mês', () => {
     const gastos = [gasto({ data: '2026-12-31' }), gasto({ data: '2027-02-01' })]
-    const contas = [{ ...aluguel, vencimento: '2027-02-10' }]
-    expect(resumirMes({ ...base, contas, gastos }).total).toBe(0)
+    expect(resumirMes({ ...base, gastos }).diaADia).toBe(0)
+  })
+
+  test('um estorno diminui o total', () => {
+    const gastos = [gasto({ valor: 5000 }), gasto({ valor: -2000 })]
+    expect(resumirMes({ ...base, gastos }).diaADia).toBe(3000)
   })
 
   test.each([
@@ -50,10 +60,9 @@ describe('quanto já gastei no mês', () => {
   ])('com %i centavos de um limite de 50000, o aviso é %s', (valor, aviso) => {
     expect(resumirMes({ ...base, gastos: [gasto({ valor })] }).aviso).toBe(aviso)
   })
-})
 
-test('mede a parte do mês que já passou', () => {
-  expect(parteDoMes('2027-01-31')).toBe(1)
-  expect(parteDoMes('2028-02-29')).toBe(1)
-  expect(parteDoMes('2027-04-15')).toBe(0.5)
+  test('sem limite escolhido, não avisa nada', () => {
+    const resumo = resumirMes({ ...base, limiteDiaADia: null })
+    expect(resumo).toMatchObject({ limite: null, aviso: null, total: 100000 })
+  })
 })

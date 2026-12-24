@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "gastei",
+  "compatibility_date": "2026-12-23",
+  // Só arquivos estáticos: os dados vão direto do aparelho para o Supabase.
+  "assets": { "directory": "./dist" }
+}

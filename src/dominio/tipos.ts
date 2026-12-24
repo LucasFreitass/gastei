@@ -7,40 +7,81 @@ export type Data = string
 /** Mês no formato aaaa-mm. */
 export type Mes = string
 
-export type Categoria =
-  | 'Mercado'
-  | 'Comida fora'
-  | 'Carro e combustível'
-  | 'Casa'
-  | 'Saúde'
-  | 'Lazer'
-  | 'Compras'
-  | 'Assinaturas'
-  | 'Doações'
-  | 'Outros'
+export const CATEGORIAS = [
+  'Mercado',
+  'Comida fora',
+  'Carro e combustível',
+  'Casa',
+  'Saúde',
+  'Lazer',
+  'Compras',
+  'Assinaturas',
+  'Doações',
+  'Outros',
+] as const
+
+export type Categoria = (typeof CATEGORIAS)[number]
 
 export type Origem = 'manual' | 'automacao' | 'importacao'
 
 export type Meio = 'cartao' | 'pix' | 'dinheiro'
 
+export interface Parcela {
+  numero: number
+  total: number
+}
+
 export interface Gasto {
   id: string
+  /** Dia em que o gasto conta. Em uma parcela, é o dia em que ela foi cobrada. */
   data: Data
   loja: string
-  /** Em compra parcelada, é o valor da parcela do mês. */
+  /** Em compra parcelada, é o valor da parcela. Negativo é estorno. */
   valor: Centavos
   categoria: Categoria
   origem: Origem
   meio: Meio
-  parcela?: { numero: number; total: number }
+  parcela: Parcela | null
 }
 
+/** Conta que se repete todo mês. */
+export interface Conta {
+  id: string
+  nome: string
+  /** A fatura é uma conta a pagar, mas as compras dela já contaram como gastos. */
+  tipo: 'fixa' | 'fatura'
+  valor: Centavos
+  dia: number
+  desde: Mes
+  /** Último mês da conta. Nulo quando ela não tem fim. */
+  ate: Mes | null
+  /** Total de parcelas, quando a conta é um parcelamento como o do carro. */
+  parcelas: number | null
+}
+
+/** O que uma conta teve de próprio em um mês: o valor e o pagamento. */
+export interface Registro {
+  conta: string
+  mes: Mes
+  valor: Centavos
+  pagaEm: Data | null
+}
+
+/** Uma conta já calculada para um mês, pronta para mostrar. */
 export interface ContaDoMes {
   id: string
   nome: string
+  tipo: Conta['tipo']
   valor: Centavos
   vencimento: Data
-  pagaEm?: Data
+  pagaEm: Data | null
+  parcela: Parcela | null
+}
+
+export interface Ajustes {
+  limiteDiaADia: Centavos | null
+  /** Nome que a pessoa deu a cada categoria. */
+  nomes: Partial<Record<Categoria, string>>
 }
 
 /** Uma compra lida da fatura do cartão. */
