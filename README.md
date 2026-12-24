@@ -101,6 +101,8 @@ VITE_SUPABASE_URL=https://seu-projeto.supabase.co
 VITE_SUPABASE_KEY=sb_publishable_...
 ```
 
+4. Publique na Cloudflare com `npm run build` e `npx wrangler deploy`, ou ligue o repositório a um Worker para publicar a cada envio à `main`.
+
 ## Andamento
 
 - [x] Regras de total do mês, conciliação, categorias e leitura de valores
