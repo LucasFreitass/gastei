@@ -1,100 +1,218 @@
 import { useState } from 'react'
-import { contas as contasDeExemplo, gastos, HOJE, LIMITE_DIA_A_DIA } from '../dados/exemplo.ts'
+import { Link } from 'wouter'
+import { FolhaDaConta } from '../componentes/FolhaDaConta.tsx'
+import { FormularioDeConta } from '../componentes/FormularioDeConta.tsx'
+import { FormularioDeGasto } from '../componentes/FormularioDeGasto.tsx'
+import { banco } from '../dados/atual.ts'
+import { desfazerPagamento, pagar } from '../dados/contas.ts'
+import { diaEMes, mesDe, nomeDoMes, parteDoMes, somarMeses } from '../dominio/datas.ts'
 import { formatar } from '../dominio/dinheiro.ts'
-import { type Aviso, parteDoMes, resumirMes } from '../dominio/mes.ts'
-
-const MES = HOJE.slice(0, 7)
+import type { Aviso } from '../dominio/mes.ts'
+import type { Centavos, ContaDoMes, Data, Mes } from '../dominio/tipos.ts'
+import { useHoje, useMes } from '../ganchos.ts'
 
 const RECADO: Record<Aviso, string> = {
-  tranquilo: 'Dentro do limite',
-  atencao: 'Perto do limite',
-  estourou: 'Passou do limite',
+  tranquilo: 'Dentro do limite no dia a dia',
+  atencao: 'Perto do limite no dia a dia',
+  estourou: 'Passou do limite no dia a dia',
 }
 
-const diaEMes = (data: string) => data.split('-').reverse().slice(0, 2).join('/')
+type Aberta = { folha: 'gasto' | 'nova-conta' } | { folha: 'conta'; conta: ContaDoMes } | null
 
-const nomeDoMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' }).format(
-  new Date(HOJE),
-)
+export function TelaDoMes({ mes }: { mes: Mes }) {
+  const hoje = useHoje()
+  const dados = useMes(mes)
+  const [aberta, setAberta] = useState<Aberta>(null)
+  const fechar = () => setAberta(null)
 
-export function TelaDoMes() {
-  const [contas, setContas] = useState(contasDeExemplo)
-  const resumo = resumirMes({ mes: MES, contas, gastos, limiteDiaADia: LIMITE_DIA_A_DIA })
-  const usado = Math.min(resumo.diaADia / resumo.limiteDiaADia, 1)
-
-  function alternarPagamento(id: string) {
-    setContas((atuais) =>
-      atuais.map((conta) =>
-        conta.id === id ? { ...conta, pagaEm: conta.pagaEm ? undefined : HOJE } : conta,
-      ),
-    )
-  }
+  if (!dados) return null
+  const { contas, resumo, limiteDiaADia } = dados
+  const esteMes = nomeDoMes(mes, hoje)
 
   return (
-    <main>
-      <p className="exemplo">Dados de exemplo. Nada é salvo ainda.</p>
+    <>
+      <main>
+        <Navegacao mes={mes} hoje={hoje} />
 
-      <section aria-labelledby="titulo-total">
-        <h1 id="titulo-total">Já gastei em {nomeDoMes}</h1>
-        <p className="total">
-          <mark>{formatar(resumo.total)}</mark>
-        </p>
-        <p className="apoio">de {formatar(resumo.limite)} planejados para o mês</p>
+        <section aria-labelledby="titulo-total">
+          <h1 id="titulo-total">Já gastei em {esteMes}</h1>
+          <p className="total">
+            <mark>{formatar(resumo.total)}</mark>
+          </p>
+          {resumo.limite !== null && (
+            <p className="apoio">de {formatar(resumo.limite)} planejados para o mês</p>
+          )}
+          <dl className="dupla">
+            <div>
+              <dt>Fixo e parcelas</dt>
+              <dd>{formatar(resumo.fixo)}</dd>
+            </div>
+            <div>
+              <dt>Dia a dia</dt>
+              <dd>{formatar(resumo.diaADia)}</dd>
+            </div>
+          </dl>
+          <Link href={`/${mes}/gastos`} className="atalho">
+            Ver onde gastei
+          </Link>
+        </section>
 
-        <dl className="divisao">
-          <div>
-            <dt>Fixo e parcelas</dt>
-            <dd>{formatar(resumo.fixo)}</dd>
-          </div>
-          <div>
-            <dt>Dia a dia</dt>
-            <dd>{formatar(resumo.diaADia)}</dd>
-          </div>
-        </dl>
-      </section>
+        {limiteDiaADia !== null && resumo.aviso !== null ? (
+          <section className="cartao" data-aviso={resumo.aviso} aria-labelledby="titulo-ritmo">
+            <h2 id="titulo-ritmo">{RECADO[resumo.aviso]}</h2>
+            <Regua
+              usado={resumo.diaADia}
+              limite={limiteDiaADia}
+              hoje={mesDe(hoje) === mes ? hoje : null}
+            />
+          </section>
+        ) : (
+          <section className="cartao">
+            <h2>Quanto você quer gastar no dia a dia?</h2>
+            <p className="apoio">Com um limite, o app avisa antes de o mês passar da conta.</p>
+            <Link href="/ajustes" className="atalho">
+              Escolher o limite
+            </Link>
+          </section>
+        )}
 
-      <section className="ritmo" data-aviso={resumo.aviso} aria-labelledby="titulo-ritmo">
-        <h2 id="titulo-ritmo">{RECADO[resumo.aviso]} no dia a dia</h2>
-        <div className="regua" aria-hidden="true">
-          <div className="usado" style={{ width: `${usado * 100}%` }} />
-          <div className="hoje" style={{ left: `${parteDoMes(HOJE) * 100}%` }}>
+        <section aria-labelledby="titulo-contas">
+          <header className="linha">
+            <h2 id="titulo-contas">Contas do mês</h2>
+            {contas.length > 0 && (
+              <strong>
+                {resumo.faltaPagar > 0 ? `Falta ${formatar(resumo.faltaPagar)}` : 'Tudo pago'}
+              </strong>
+            )}
+          </header>
+          <AtrasadasDoMesAnterior mes={mes} hoje={hoje} />
+          <ul className="lista">
+            {contas.map((conta) => (
+              <LinhaDaConta
+                key={conta.id}
+                conta={conta}
+                mes={mes}
+                hoje={hoje}
+                aoAbrir={() => setAberta({ folha: 'conta', conta })}
+              />
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="discreto"
+            onClick={() => setAberta({ folha: 'nova-conta' })}
+          >
+            Adicionar conta
+          </button>
+        </section>
+      </main>
+
+      <div className="barra">
+        <button type="button" className="botao" onClick={() => setAberta({ folha: 'gasto' })}>
+          Anotar gasto
+        </button>
+      </div>
+
+      {aberta?.folha === 'gasto' && <FormularioDeGasto aoFechar={fechar} />}
+      {aberta?.folha === 'nova-conta' && <FormularioDeConta mes={mes} aoFechar={fechar} />}
+      {aberta?.folha === 'conta' && (
+        <FolhaDaConta conta={aberta.conta} mes={mes} aoFechar={fechar} />
+      )}
+    </>
+  )
+}
+
+function Navegacao({ mes, hoje }: { mes: Mes; hoje: Data }) {
+  const [anterior, seguinte] = [somarMeses(mes, -1), somarMeses(mes, 1)]
+  return (
+    <nav className="linha" aria-label="Meses">
+      <Link href={`/${anterior}`} aria-label={`Ir para ${nomeDoMes(anterior, hoje)}`}>
+        ‹
+      </Link>
+      <span className="mes">{nomeDoMes(mes, hoje)}</span>
+      <Link href={`/${seguinte}`} aria-label={`Ir para ${nomeDoMes(seguinte, hoje)}`}>
+        ›
+      </Link>
+      <Link href="/ajustes" className="ajustes">
+        Ajustes
+      </Link>
+    </nav>
+  )
+}
+
+function Regua(props: { usado: Centavos; limite: Centavos; hoje: Data | null }) {
+  const { usado, limite, hoje } = props
+  const parte = Math.min(Math.max(usado / limite, 0), 1)
+  return (
+    <>
+      <div className="regua" aria-hidden="true">
+        <div className="usado" style={{ width: `${parte * 100}%` }} />
+        {hoje && (
+          <div className="hoje" style={{ left: `${parteDoMes(hoje) * 100}%` }}>
             <span>hoje</span>
           </div>
-        </div>
-        <p className="apoio">
-          {formatar(resumo.diaADia)} de {formatar(resumo.limiteDiaADia)}
-        </p>
-      </section>
+        )}
+      </div>
+      <p className="apoio">
+        {formatar(usado)} de {formatar(limite)}
+      </p>
+    </>
+  )
+}
 
-      <section aria-labelledby="titulo-contas">
-        <header>
-          <h2 id="titulo-contas">Contas do mês</h2>
-          <strong>Falta {formatar(resumo.faltaPagar)}</strong>
-        </header>
-        <ul>
-          {contas.map((conta) => (
-            <li key={conta.id} data-paga={Boolean(conta.pagaEm)}>
-              <span className="nome">
-                {conta.nome}
-                <small>
-                  {conta.pagaEm
-                    ? `Paga em ${diaEMes(conta.pagaEm)}`
-                    : `Vence em ${diaEMes(conta.vencimento)}`}
-                </small>
-              </span>
-              <span className="valor">{formatar(conta.valor)}</span>
-              <button
-                type="button"
-                aria-pressed={Boolean(conta.pagaEm)}
-                aria-label={`Paguei ${conta.nome}`}
-                onClick={() => alternarPagamento(conta.id)}
-              >
-                {conta.pagaEm ? 'Paga' : 'Paguei'}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </main>
+/** Uma conta esquecida não pode sumir da vista só porque o mês virou. */
+function AtrasadasDoMesAnterior({ mes, hoje }: { mes: Mes; hoje: Data }) {
+  const anterior = somarMeses(mes, -1)
+  const atrasadas = useMes(anterior)?.contas.filter(
+    (conta) => !conta.pagaEm && conta.vencimento < hoje && conta.valor > 0,
+  )
+  if (!atrasadas?.length) return null
+  return (
+    <Link href={`/${anterior}`} className="atrasadas">
+      {atrasadas.length === 1 ? '1 conta' : `${atrasadas.length} contas`} de{' '}
+      {nomeDoMes(anterior, hoje)} sem pagar
+    </Link>
+  )
+}
+
+function prazo({ vencimento, pagaEm }: ContaDoMes, hoje: Data): string {
+  if (pagaEm) return `Paga em ${diaEMes(pagaEm)}`
+  if (vencimento === hoje) return 'Vence hoje'
+  return `${vencimento < hoje ? 'Venceu' : 'Vence'} em ${diaEMes(vencimento)}`
+}
+
+interface PropsLinha {
+  conta: ContaDoMes
+  mes: Mes
+  hoje: Data
+  aoAbrir: () => void
+}
+
+function LinhaDaConta({ conta, mes, hoje, aoAbrir }: PropsLinha) {
+  const { nome, valor, pagaEm, parcela } = conta
+
+  const alternar = () =>
+    pagaEm ? desfazerPagamento(banco, conta, mes) : pagar(banco, conta, mes, hoje)
+
+  return (
+    <li data-paga={pagaEm !== null} data-atrasada={!pagaEm && conta.vencimento < hoje}>
+      <button type="button" className="nome" onClick={aoAbrir}>
+        {nome}
+        <small>
+          {prazo(conta, hoje)}
+          {parcela && ` · ${parcela.numero} de ${parcela.total}`}
+        </small>
+      </button>
+      <span className="valor">{valor > 0 ? formatar(valor) : 'Sem valor'}</span>
+      <button
+        type="button"
+        className="pagar"
+        aria-pressed={pagaEm !== null}
+        aria-label={`Paguei ${nome}`}
+        onClick={() => void alternar()}
+      >
+        {pagaEm ? 'Paga' : 'Paguei'}
+      </button>
+    </li>
   )
 }
