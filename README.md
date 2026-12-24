@@ -8,7 +8,7 @@ App para saber, no meio do mês, quanto já gastei e o que ainda falta pagar, se
 
 <img src="docs/assets/app.png" alt="Tela do mês nos modos claro e escuro: total gasto, ritmo do dia a dia em relação ao limite e contas do mês com o botão Paguei">
 
-> **Em construção.** As regras principais estão prontas e testadas, e a tela do mês funciona com dados fictícios. O app ainda não salva nada. Veja o [andamento](#andamento).
+> **Em construção.** Já dá para controlar contas e anotar gastos à mão, com ou sem internet. A importação da fatura e a automação do iPhone são as próximas etapas. Veja o [andamento](#andamento).
 
 ## O problema
 
@@ -40,28 +40,30 @@ A mesma compra pode chegar pela automação, pela fatura e à mão. O app precis
 
 O código está em [`conciliacao.ts`](src/dominio/conciliacao.ts), e os casos, em [`conciliacao.test.ts`](tests/conciliacao.test.ts).
 
-## Arquitetura planejada
+## Arquitetura
 
 ```mermaid
 flowchart LR
-  Atalho[Automação do iPhone] -- chave que só adiciona --> API[Função no servidor]
-  API --> PG[(Postgres)]
+  Atalho[Automação do iPhone] -. etapa 3 .-> PG[(Postgres)]
   subgraph App instalado
     UI[Telas em React] --> Regras[Regras do domínio]
-    UI --> Copia[(Cópia local)]
+    UI <--> Copia[(Cópia local)]
   end
-  Fatura[Excel ou PDF] --> UI
-  UI <--> PG
+  Fatura[Excel ou PDF] -. etapa 2 .-> UI
+  Copia <-- fila de mudanças --> PG
 ```
+
+Toda mudança é gravada primeiro no aparelho e entra em uma fila. Com internet, a fila vai para o Postgres em um pedido só, que pode ser repetido sem duplicar nada.
 
 | Pasta | Conteúdo |
 |---|---|
-| `src/dominio` | Regras puras: total do mês, conciliação, categorias e dinheiro |
-| `src/telas` | Interface em React |
-| `src/dados` | Dados fictícios, até a chegada do banco |
-| `tests` | Testes das regras |
+| `src/dominio` | Regras puras: total do mês, contas, conciliação, categorias e dinheiro |
+| `src/dados` | Cópia local, fila de envio e conversa com a nuvem |
+| `src/telas` e `src/componentes` | Interface em React |
+| `supabase/migrations` | Tabelas, permissões e a função de sincronização |
+| `tests` e `e2e` | Testes das regras, do banco e do app inteiro |
 
-**Em uso:** React, TypeScript, Vite, PWA, Vitest, Biome e GitHub Actions. **Próximos:** Supabase (Postgres) e Cloudflare Workers.
+**Em uso:** React, TypeScript, Vite, PWA, IndexedDB (Dexie), Supabase (Postgres), Vitest, PGlite, Playwright, Biome e GitHub Actions.
 
 As escolhas e o que foi descartado estão em [Decisões técnicas](docs/decisoes.md).
 
@@ -74,23 +76,38 @@ npm install
 npm run dev
 ```
 
+Abra o endereço com `?demo` no fim para ver o app com dados inventados, sem conta.
+
 Verificações, as mesmas que rodam a cada envio:
 
 ```bash
 npm run lint
-npm test
+npm test        # regras, sincronização e permissões do banco
 npm run build
+npm run e2e     # app inteiro, com o Chrome instalado
+```
+
+Um dos testes anota um gasto sem internet, reconecta e confere se ele aparece em outro aparelho.
+
+### Servidor próprio
+
+1. Crie um projeto no Supabase e rode o SQL de `supabase/migrations`.
+2. Desligue o cadastro aberto ("Allow new users to sign up") e crie a sua conta pelo painel.
+3. Crie o arquivo `.env.production` com o endereço e a chave pública do projeto:
+
+```bash
+VITE_SUPABASE_URL=https://seu-projeto.supabase.co
+VITE_SUPABASE_KEY=sb_publishable_...
 ```
 
 ## Andamento
 
 - [x] Regras de total do mês, conciliação, categorias e leitura de valores
-- [x] Tela do mês com dados fictícios
-- [ ] **Etapa 1:** banco, login, contas fixas e gasto manual
+- [x] **Etapa 1:** banco, login, contas fixas, gasto manual e uso sem internet
 - [ ] **Etapa 2:** importação de Excel e PDF
 - [ ] **Etapa 3:** automação do iPhone
 - [ ] **Etapa 4:** avisos de vencimento e de limite
-- [ ] Demonstração pública
+- [ ] Publicação do app e da demonstração
 
 O detalhe de cada etapa está nas [issues](https://github.com/LucasFreitass/gastei/issues).
 
