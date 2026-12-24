@@ -9,7 +9,7 @@ export default defineConfig({
   forbidOnly: naNuvem,
   retries: naNuvem ? 1 : 0,
   use: {
-    baseURL: 'http://localhost:4190',
+    baseURL: 'http://localhost:4192',
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
     trace: 'retain-on-failure',
@@ -21,9 +21,10 @@ export default defineConfig({
     ...(naNuvem ? [{ name: 'safari', use: { ...devices['iPhone 15'] } }] : []),
   ],
   webServer: [
+    // O Safari bloqueia a porta 4190, reservada a outro serviço.
     {
-      command: 'npx vite preview --mode teste --outDir dist-teste --port 4190 --strictPort',
-      port: 4190,
+      command: 'npx vite preview --mode teste --outDir dist-teste --port 4192 --strictPort',
+      port: 4192,
       reuseExistingServer: false,
     },
     { command: 'node e2e/supabase-local.ts', port: 4191, reuseExistingServer: false },
