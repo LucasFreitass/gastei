@@ -21,6 +21,16 @@ Um gasto pode chegar pela automação do iPhone, pela importação da fatura (Ex
 
 O limite vale para o dia a dia, a única parte que ainda dá para mudar no meio do mês. Os avisos saem em 80% e em 100%.
 
+### Em que mês entra uma conta
+
+A conta que vence até o dia 15 fecha o mês anterior: o aluguel que vence em 10 de janeiro é de dezembro, assim como a fatura com as compras de dezembro. A que vence depois do dia 15 é do próprio mês.
+
+**Motivo:** a primeira versão separava as contas pelo mês do vencimento. No uso, a fatura aparecia em um mês e as compras dela em outro, e o mês em que o dinheiro foi gasto parecia vazio.
+
+**Custo:** nos primeiros dias do mês, o que está para vencer fica na tela do mês anterior. Por isso, a tela do mês atual mostra quanto ainda falta pagar do mês que passou.
+
+O banco guarda cada conta pelo mês do vencimento, que não muda. A regra fica só no cálculo, em [`contas.ts`](../src/dominio/contas.ts).
+
 ## 3. A fatura casa com os gastos um para um
 
 A mesma compra pode chegar por mais de uma entrada. O app junta as que têm o mesmo valor e até três dias de diferença, sempre uma linha para um gasto.

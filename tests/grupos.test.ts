@@ -32,7 +32,8 @@ test('por categoria', () => {
 })
 
 test('busca por loja ou categoria, sem acento', () => {
-  expect(buscar(gastos, 'saude')).toHaveLength(1)
-  expect(buscar(gastos, 'azul')).toHaveLength(2)
-  expect(buscar(gastos, ' ')).toHaveLength(3)
+  const achar = (texto: string) => buscar(gastos, texto, (g) => `${g.loja} ${g.categoria}`)
+  expect(achar('saude')).toHaveLength(1)
+  expect(achar('azul')).toHaveLength(2)
+  expect(achar(' ')).toHaveLength(3)
 })

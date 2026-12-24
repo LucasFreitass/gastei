@@ -1,12 +1,11 @@
 import { type FormEvent, useState } from 'react'
 import { banco } from '../dados/atual.ts'
 import { mudar } from '../dados/banco.ts'
-import { mesDaUltimaParcela, parcelaNoMes } from '../dominio/contas.ts'
-import { nomeDoMes } from '../dominio/datas.ts'
-import { lerValor } from '../dominio/dinheiro.ts'
+import { mesDaUltimaParcela, mesDoVencimento, parcelaNoMes } from '../dominio/contas.ts'
+import { dataNoMes, diaEMes, nomeDoMes } from '../dominio/datas.ts'
 import type { Conta, Mes } from '../dominio/tipos.ts'
 import { useHoje } from '../ganchos.ts'
-import { Campo, CampoDeValor, Erro, Escolha, paraEditar, VALOR_INVALIDO } from './Campos.tsx'
+import { Campo, CampoDeValor, Erro, Escolha, SEM_VALOR } from './Campos.tsx'
 import { Confirmar, Folha } from './Folha.tsx'
 
 const TIPOS: { valor: Conta['tipo']; texto: string }[] = [
@@ -22,10 +21,10 @@ interface Props {
 }
 
 export function FormularioDeConta({ conta, mes, aoFechar }: Props) {
-  const parcelaAtual = conta ? parcelaNoMes(conta, mes) : null
+  const parcelaAtual = conta ? parcelaNoMes(conta, mesDoVencimento(conta.dia, mes)) : null
   const [nome, setNome] = useState(conta?.nome ?? '')
   const [tipo, setTipo] = useState<Conta['tipo']>(conta?.tipo ?? 'fixa')
-  const [valor, setValor] = useState(conta ? paraEditar(conta.valor) : '')
+  const [valor, setValor] = useState(conta?.valor || null)
   const [dia, setDia] = useState(conta ? String(conta.dia) : '')
   const [parcelada, setParcelada] = useState(parcelaAtual !== null)
   const [numero, setNumero] = useState(String(parcelaAtual?.numero ?? 1))
@@ -33,12 +32,13 @@ export function FormularioDeConta({ conta, mes, aoFechar }: Props) {
   const [erro, setErro] = useState('')
   const [confirmando, setConfirmando] = useState<'encerrar' | 'apagar' | null>(null)
   const esteMes = nomeDoMes(mes, useHoje())
+  const vence = mesDoVencimento(Number(dia), mes)
+  const diaValido = Number(dia) >= 1 && Number(dia) <= 31
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
     // A fatura pode começar em zero, porque o valor só se sabe no fechamento.
-    const centavos = tipo === 'fatura' && !valor.trim() ? 0 : lerValor(valor)
-    if (centavos === null || centavos < 0) return setErro(VALOR_INVALIDO)
+    if (tipo === 'fixa' && !valor) return setErro(SEM_VALOR)
     const parcela = { numero: Number(numero), total: Number(total) }
     if (parcelada && parcela.numero > parcela.total) {
       return setErro('A parcela deste mês não pode passar do total.')
@@ -51,11 +51,11 @@ export function FormularioDeConta({ conta, mes, aoFechar }: Props) {
         id: conta?.id ?? crypto.randomUUID(),
         nome: nome.trim(),
         tipo,
-        valor: centavos,
+        valor: valor ?? 0,
         dia: Number(dia),
-        desde: conta?.desde ?? mes,
+        desde: conta?.desde ?? vence,
         ate: parcelada
-          ? mesDaUltimaParcela(mes, parcela)
+          ? mesDaUltimaParcela(vence, parcela)
           : conta?.parcelas
             ? null
             : (conta?.ate ?? null),
@@ -67,7 +67,8 @@ export function FormularioDeConta({ conta, mes, aoFechar }: Props) {
 
   async function encerrar(existente: Conta) {
     // Encerrada antes do fim, deixa de ser um parcelamento.
-    const dados: Conta = { ...existente, ate: mes, parcelas: null }
+    const ate = mesDoVencimento(existente.dia, mes)
+    const dados: Conta = { ...existente, ate, parcelas: null }
     await mudar(banco, { tabela: 'contas', acao: 'gravar', dados })
     aoFechar()
   }
@@ -121,8 +122,8 @@ export function FormularioDeConta({ conta, mes, aoFechar }: Props) {
           <CampoDeValor
             rotulo="Valor por mês"
             required={tipo === 'fixa'}
-            value={valor}
-            onChange={(evento) => setValor(evento.target.value)}
+            valor={valor}
+            aoMudar={setValor}
           />
           <Campo
             rotulo="Vence no dia"
@@ -135,6 +136,11 @@ export function FormularioDeConta({ conta, mes, aoFechar }: Props) {
             onChange={(evento) => setDia(evento.target.value)}
           />
         </div>
+        {diaValido && (
+          <p className="apoio">
+            A conta de {esteMes} vence em {diaEMes(dataNoMes(vence, Number(dia)))}.
+          </p>
+        )}
         <label className="marcar">
           <input
             type="checkbox"
