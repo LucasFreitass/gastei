@@ -8,7 +8,7 @@ An app that tells me, halfway through the month, how much I have already spent a
 
 <img src="docs/assets/app.png" alt="Month screen in light and dark mode: total spent, everyday spending against the limit, and the month's bills with a Paid button">
 
-> **Work in progress.** The core rules are done and tested, and the month screen works with made-up data. The app does not save anything yet. See the [status](#status).
+> **Work in progress.** Bills and manual expenses already work, online or offline. Statement import and the iPhone automation come next. See the [status](#status).
 
 ## The problem
 
@@ -40,28 +40,30 @@ The same purchase can arrive from the automation, from the statement and by hand
 
 The code is in [`conciliacao.ts`](src/dominio/conciliacao.ts) and the cases are in [`conciliacao.test.ts`](tests/conciliacao.test.ts).
 
-## Planned architecture
+## Architecture
 
 ```mermaid
 flowchart LR
-  Shortcut[iPhone automation] -- insert-only key --> API[Server function]
-  API --> PG[(Postgres)]
+  Shortcut[iPhone automation] -. stage 3 .-> PG[(Postgres)]
   subgraph Installed app
     UI[React screens] --> Rules[Domain rules]
-    UI --> Copy[(Local copy)]
+    UI <--> Copy[(Local copy)]
   end
-  Statement[Excel or PDF] --> UI
-  UI <--> PG
+  Statement[Excel or PDF] -. stage 2 .-> UI
+  Copy <-- change queue --> PG
 ```
+
+Every change is written to the device first and added to a queue. Once online, the queue goes to Postgres in a single request, which can be repeated without duplicating anything.
 
 | Folder | Contents |
 |---|---|
-| `src/dominio` | Pure rules: month total, matching, categories and money |
-| `src/telas` | React interface |
-| `src/dados` | Made-up data, until the database arrives |
-| `tests` | Tests for the rules |
+| `src/dominio` | Pure rules: month total, bills, matching, categories and money |
+| `src/dados` | Local copy, outgoing queue and cloud client |
+| `src/telas` and `src/componentes` | React interface |
+| `supabase/migrations` | Tables, permissions and the sync function |
+| `tests` and `e2e` | Tests for the rules, the database and the whole app |
 
-**In use:** React, TypeScript, Vite, PWA, Vitest, Biome and GitHub Actions. **Next:** Supabase (Postgres) and Cloudflare Workers.
+**In use:** React, TypeScript, Vite, PWA, IndexedDB (Dexie), Supabase (Postgres), Vitest, PGlite, Playwright, Biome and GitHub Actions.
 
 The reasoning behind each choice is in [Technical decisions](docs/decisoes.md) (in Portuguese).
 
@@ -74,23 +76,38 @@ npm install
 npm run dev
 ```
 
+Add `?demo` to the address to see the app with made-up data, no account needed.
+
 The same checks that run on every push:
 
 ```bash
 npm run lint
-npm test
+npm test        # rules, sync and database permissions
 npm run build
+npm run e2e     # the whole app, using the installed Chrome
+```
+
+One of the tests records an expense offline, reconnects and checks that it shows up on another device.
+
+### Your own server
+
+1. Create a Supabase project and run the SQL in `supabase/migrations`.
+2. Turn off open sign-ups ("Allow new users to sign up") and create your account in the dashboard.
+3. Create a `.env.production` file with the project's address and public key:
+
+```bash
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_KEY=sb_publishable_...
 ```
 
 ## Status
 
 - [x] Rules for month total, matching, categories and amount parsing
-- [x] Month screen with made-up data
-- [ ] **Stage 1:** database, login, fixed bills and manual entry
+- [x] **Stage 1:** database, login, fixed bills, manual entry and offline use
 - [ ] **Stage 2:** Excel and PDF import
 - [ ] **Stage 3:** iPhone automation
 - [ ] **Stage 4:** due date and limit alerts
-- [ ] Public demo
+- [ ] Publish the app and the demo
 
 Each stage is described in the [issues](https://github.com/LucasFreitass/gastei/issues).
 
