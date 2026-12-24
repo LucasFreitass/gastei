@@ -6,6 +6,21 @@ export function formatar(valor: Centavos): string {
   return formato.format(valor / 100)
 }
 
+const MAXIMO: Centavos = 999_999_999
+
+/**
+ * O valor de um campo em que os números entram pela direita, como no app do
+ * banco: 1, 12, 1250 viram 0,01, 0,12, 12,50. Nulo é o campo vazio.
+ */
+export function lerDigitado(texto: string, antes: Centavos | null): Centavos | null {
+  const digitos = texto.replace(/\D/g, '')
+  if (!digitos) return null
+  // Apagar quando já está em zero esvazia o campo.
+  if (antes === 0 && texto.length < formatar(0).length) return null
+  const valor = Number(digitos)
+  return valor > MAXIMO ? antes : valor
+}
+
 /**
  * Lê um valor escrito à mão, por um banco ou pelo iPhone: "1.234,56", "R$ 12",
  * "227.96". Devolve null quando não dá para ter certeza do valor.

@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from 'react'
-import { formatar, lerValor } from '../dominio/dinheiro.ts'
+import { formatar, lerDigitado } from '../dominio/dinheiro.ts'
 import type { Centavos } from '../dominio/tipos.ts'
 
 type PropsCampo = InputHTMLAttributes<HTMLInputElement> & { rotulo: string }
@@ -13,21 +13,27 @@ export function Campo({ rotulo, ...resto }: PropsCampo) {
   )
 }
 
-/** Campo de dinheiro. O texto fica como a pessoa digitou até salvar. */
-export function CampoDeValor(props: PropsCampo) {
-  return <Campo inputMode="decimal" autoComplete="off" placeholder="0,00" required {...props} />
+interface PropsCampoDeValor extends Omit<PropsCampo, 'value' | 'onChange'> {
+  valor: Centavos | null
+  aoMudar: (valor: Centavos | null) => void
 }
 
-/** O valor como texto para editar: "1.234,56", sem o "R$". */
-export const paraEditar = (valor: Centavos): string => formatar(valor).replace(/[^\d.,-]/g, '')
-
-/** Lê um valor maior que zero. */
-export function lerPositivo(texto: string): Centavos | null {
-  const valor = lerValor(texto)
-  return valor !== null && valor > 0 ? valor : null
+/** Campo de dinheiro, sempre escrito em reais enquanto a pessoa digita. */
+export function CampoDeValor({ valor, aoMudar, ...resto }: PropsCampoDeValor) {
+  return (
+    <Campo
+      inputMode="numeric"
+      autoComplete="off"
+      placeholder={formatar(0)}
+      required
+      {...resto}
+      value={valor === null ? '' : formatar(valor)}
+      onChange={(evento) => aoMudar(lerDigitado(evento.target.value, valor))}
+    />
+  )
 }
 
-export const VALOR_INVALIDO = 'Digite um valor, como 12,50.'
+export const SEM_VALOR = 'Digite um valor maior que zero.'
 
 interface PropsEscolha<T extends string> {
   rotulo: string

@@ -51,9 +51,11 @@ export interface Conta {
   /** A fatura é uma conta a pagar, mas as compras dela já contaram como gastos. */
   tipo: 'fixa' | 'fatura'
   valor: Centavos
+  /** Dia do vencimento. */
   dia: number
+  /** Mês do primeiro vencimento. */
   desde: Mes
-  /** Último mês da conta. Nulo quando ela não tem fim. */
+  /** Mês do último vencimento. Nulo quando a conta não tem fim. */
   ate: Mes | null
   /** Total de parcelas, quando a conta é um parcelamento como o do carro. */
   parcelas: number | null
@@ -62,6 +64,7 @@ export interface Conta {
 /** O que uma conta teve de próprio em um mês: o valor e o pagamento. */
 export interface Registro {
   conta: string
+  /** Mês do vencimento. */
   mes: Mes
   valor: Centavos
   pagaEm: Data | null

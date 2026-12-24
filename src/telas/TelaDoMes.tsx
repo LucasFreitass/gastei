@@ -57,6 +57,8 @@ export function TelaDoMes({ mes }: { mes: Mes }) {
           </Link>
         </section>
 
+        {mesDe(hoje) === mes && <FaltaDoMesAnterior mes={mes} hoje={hoje} />}
+
         {limiteDiaADia !== null && resumo.aviso !== null ? (
           <section className="cartao" data-aviso={resumo.aviso} aria-labelledby="titulo-ritmo">
             <h2 id="titulo-ritmo">{RECADO[resumo.aviso]}</h2>
@@ -85,13 +87,11 @@ export function TelaDoMes({ mes }: { mes: Mes }) {
               </strong>
             )}
           </header>
-          <AtrasadasDoMesAnterior mes={mes} hoje={hoje} />
           <ul className="lista">
             {contas.map((conta) => (
               <LinhaDaConta
                 key={conta.id}
                 conta={conta}
-                mes={mes}
                 hoje={hoje}
                 aoAbrir={() => setAberta({ folha: 'conta', conta })}
               />
@@ -160,17 +160,24 @@ function Regua(props: { usado: Centavos; limite: Centavos; hoje: Data | null }) 
   )
 }
 
-/** Uma conta esquecida não pode sumir da vista só porque o mês virou. */
-function AtrasadasDoMesAnterior({ mes, hoje }: { mes: Mes; hoje: Data }) {
+/** No começo do mês, o que está para vencer ainda é a conta do mês que passou. */
+function FaltaDoMesAnterior({ mes, hoje }: { mes: Mes; hoje: Data }) {
   const anterior = somarMeses(mes, -1)
-  const atrasadas = useMes(anterior)?.contas.filter(
-    (conta) => !conta.pagaEm && conta.vencimento < hoje && conta.valor > 0,
-  )
-  if (!atrasadas?.length) return null
+  const dados = useMes(anterior)
+  const proxima = dados?.contas.find((conta) => !conta.pagaEm && conta.valor > 0)
+  if (!dados || !proxima) return null
   return (
-    <Link href={`/${anterior}`} className="atrasadas">
-      {atrasadas.length === 1 ? '1 conta' : `${atrasadas.length} contas`} de{' '}
-      {nomeDoMes(anterior, hoje)} sem pagar
+    <Link
+      href={`/${anterior}`}
+      className="cartao anterior"
+      data-atrasada={proxima.vencimento < hoje}
+    >
+      <strong>
+        Falta pagar {formatar(dados.resumo.faltaPagar)} de {nomeDoMes(anterior, anterior)}
+      </strong>
+      <small>
+        {proxima.nome}: {prazo(proxima, hoje).toLowerCase()}
+      </small>
     </Link>
   )
 }
@@ -183,16 +190,14 @@ function prazo({ vencimento, pagaEm }: ContaDoMes, hoje: Data): string {
 
 interface PropsLinha {
   conta: ContaDoMes
-  mes: Mes
   hoje: Data
   aoAbrir: () => void
 }
 
-function LinhaDaConta({ conta, mes, hoje, aoAbrir }: PropsLinha) {
+function LinhaDaConta({ conta, hoje, aoAbrir }: PropsLinha) {
   const { nome, valor, pagaEm, parcela } = conta
 
-  const alternar = () =>
-    pagaEm ? desfazerPagamento(banco, conta, mes) : pagar(banco, conta, mes, hoje)
+  const alternar = () => (pagaEm ? desfazerPagamento(banco, conta) : pagar(banco, conta, hoje))
 
   return (
     <li data-paga={pagaEm !== null} data-atrasada={!pagaEm && conta.vencimento < hoje}>

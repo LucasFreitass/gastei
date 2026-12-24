@@ -2,11 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { type FormEvent, useState } from 'react'
 import { banco } from '../dados/atual.ts'
 import { mudar } from '../dados/banco.ts'
-import { nomeDoMes } from '../dominio/datas.ts'
-import { lerValor } from '../dominio/dinheiro.ts'
-import type { ContaDoMes, Mes } from '../dominio/tipos.ts'
+import { mesDe, nomeDoMes } from '../dominio/datas.ts'
+import type { Centavos, ContaDoMes, Mes } from '../dominio/tipos.ts'
 import { useHoje } from '../ganchos.ts'
-import { CampoDeValor, Erro, paraEditar, VALOR_INVALIDO } from './Campos.tsx'
+import { CampoDeValor } from './Campos.tsx'
 import { Folha } from './Folha.tsx'
 import { FormularioDeConta } from './FormularioDeConta.tsx'
 
@@ -19,19 +18,17 @@ interface Props {
 /** Muda o valor só de um mês, como a conta de luz, ou abre a conta inteira. */
 export function FolhaDaConta({ conta, mes, aoFechar }: Props) {
   const inteira = useLiveQuery(() => banco.contas.get(conta.id), [conta.id])
-  const [valor, setValor] = useState(conta.valor ? paraEditar(conta.valor) : '')
-  const [erro, setErro] = useState('')
+  const [valor, setValor] = useState<Centavos | null>(conta.valor || null)
   const [editando, setEditando] = useState(false)
   const esteMes = nomeDoMes(mes, useHoje())
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
-    const centavos = lerValor(valor)
-    if (centavos === null || centavos < 0) return setErro(VALOR_INVALIDO)
+    if (valor === null) return
     await mudar(banco, {
       tabela: 'registros',
       acao: 'gravar',
-      dados: { conta: conta.id, mes, valor: centavos, pagaEm: conta.pagaEm },
+      dados: { conta: conta.id, mes: mesDe(conta.vencimento), valor, pagaEm: conta.pagaEm },
     })
     aoFechar()
   }
@@ -45,11 +42,10 @@ export function FolhaDaConta({ conta, mes, aoFechar }: Props) {
         <CampoDeValor
           rotulo={`Valor em ${esteMes}`}
           className="grande"
-          value={valor}
-          onChange={(evento) => setValor(evento.target.value)}
+          valor={valor}
+          aoMudar={setValor}
         />
         <p className="apoio">Muda só este mês. Os outros continuam com o valor da conta.</p>
-        <Erro>{erro}</Erro>
         <button type="submit" className="botao">
           Salvar valor
         </button>
