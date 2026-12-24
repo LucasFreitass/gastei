@@ -8,7 +8,7 @@ An app that tells me, halfway through the month, how much I have already spent a
 
 <img src="docs/assets/app.png" alt="Month screen in light and dark mode: total spent, everyday spending against the limit, and the month's bills with a Paid button">
 
-> **Work in progress.** Bills and manual expenses already work, online or offline. Statement import and the iPhone automation come next. See the [status](#status).
+> **Work in progress.** Bills, manual expenses and card statement import already work, online or offline. The iPhone automation comes next. See the [status](#status).
 
 ## The problem
 
@@ -26,7 +26,7 @@ Gastei starts from two ideas:
 | Month total | Adds up fixed bills, installments and everyday spending. A ruler compares spending with how far into the month you are. | 1 |
 | Bills | Amount, due date and one tap on "Paguei" (paid). Bills due early in a month close the previous one. | 1 |
 | Manual entry | Amount and category, for bank transfers, cash or anything that slips through. | 1 |
-| Statement import | Reads Excel and PDF, from open or closed statements, without repeating what is already there. | 2 |
+| Statement import | Reads Excel, CSV and PDF on the device itself, from open or closed statements. You review what is new before saving. | 2 |
 | iPhone automation | A card purchase is recorded right away, with the app closed. | 3 |
 | Alerts | Due date reminders, and warnings at 80% and 100% of the limit. | 4 |
 | Desktop version | The same address adapts to a wide screen on its own. | 5 |
@@ -37,7 +37,8 @@ The same purchase can arrive from the automation, from the statement and by hand
 
 - two identical tolls on the same day are still two;
 - importing the same statement twice creates nothing;
-- whatever does not match the statement goes to a review list instead of disappearing.
+- whatever does not match the statement goes to a review list instead of disappearing;
+- if the purchases read do not add up to the statement total, the app says so.
 
 The code is in [`conciliacao.ts`](src/dominio/conciliacao.ts) and the cases are in [`conciliacao.test.ts`](tests/conciliacao.test.ts).
 
@@ -50,7 +51,7 @@ flowchart LR
     UI[React screens] --> Rules[Domain rules]
     UI <--> Copy[(Local copy)]
   end
-  Statement[Excel or PDF] -. stage 2 .-> UI
+  Statement[Excel, CSV or PDF] --> UI
   Copy <-- change queue --> PG
 ```
 
@@ -59,12 +60,13 @@ Every change is written to the device first and added to a queue. Once online, t
 | Folder | Contents |
 |---|---|
 | `src/dominio` | Pure rules: month total, bills, matching, categories and money |
+| `src/fatura` | Statement file readers |
 | `src/dados` | Local copy, outgoing queue and cloud client |
 | `src/telas` and `src/componentes` | React interface |
 | `supabase/migrations` | Tables, permissions and the sync function |
 | `tests` and `e2e` | Tests for the rules, the database and the whole app |
 
-**In use:** React, TypeScript, Vite, PWA, IndexedDB (Dexie), Supabase (Postgres), Vitest, PGlite, Playwright, Biome and GitHub Actions.
+**In use:** React, TypeScript, Vite, PWA, IndexedDB (Dexie), Supabase (Postgres), pdf.js, fflate, Vitest, PGlite, Playwright, Biome and GitHub Actions.
 
 The reasoning behind each choice is in [Technical decisions](docs/decisoes.md) (in Portuguese).
 
@@ -107,7 +109,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 
 - [x] Rules for month total, matching, categories and amount parsing
 - [x] **Stage 1:** database, login, fixed bills, manual entry and offline use
-- [ ] **Stage 2:** Excel and PDF import
+- [x] **Stage 2:** Excel, CSV and PDF import
 - [ ] **Stage 3:** iPhone automation
 - [ ] **Stage 4:** due date and limit alerts
 - [ ] **Stage 5:** desktop version that makes good use of a wide screen

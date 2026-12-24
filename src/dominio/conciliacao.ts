@@ -1,18 +1,34 @@
-import type { Data, Gasto, LinhaDaFatura } from './tipos.ts'
+import { dataNoMes, mesDe } from './datas.ts'
+import type { Data, Gasto, LinhaDaFatura, Mes, Parcela } from './tipos.ts'
 
 export interface Conciliacao {
   /** Compras da fatura que já estavam anotadas. */
   casados: { linha: LinhaDaFatura; gasto: Gasto }[]
   /** Compras da fatura que ninguém anotou: entram como gastos novos. */
   novas: LinhaDaFatura[]
-  /** Gastos no cartão que não apareceram na fatura: vão para "conferir". */
+  /** Gastos no cartão que deveriam estar na fatura e não estão: vão para "conferir". */
   semPar: Gasto[]
 }
 
 const TOLERANCIA_EM_DIAS = 3
+/** Uma compra pode levar dois dias para aparecer na fatura aberta. */
+const ATRASO_EM_DIAS = 2
 const UM_DIA = 24 * 60 * 60 * 1000
 
-const distancia = (a: Data, b: Data) => Math.abs(Date.parse(a) - Date.parse(b)) / UM_DIA
+const diasEntre = (de: Data, ate: Data) => (Date.parse(ate) - Date.parse(de)) / UM_DIA
+
+const mesmaParcela = (a: Parcela | null, b: Parcela | null) =>
+  a?.numero === b?.numero && a?.total === b?.total
+
+/**
+ * A fatura traz cada parcela com a data da compra, que pode ser de meses atrás.
+ * O gasto conta no mês da fatura, então a parcela passa para o dia 1 dele.
+ */
+export function datarParcelas(linhas: LinhaDaFatura[], mes: Mes): LinhaDaFatura[] {
+  return linhas.map((linha) =>
+    linha.parcela && mesDe(linha.data) !== mes ? { ...linha, data: dataNoMes(mes, 1) } : linha,
+  )
+}
 
 /**
  * Junta a fatura com o que já foi anotado, sem duplicar nem engolir compras.
@@ -28,10 +44,18 @@ export function conciliar(fatura: LinhaDaFatura[], gastos: Gasto[]): Conciliacao
     .flatMap((linha) =>
       noCartao
         .filter((gasto) => gasto.valor === linha.valor)
-        .map((gasto) => ({ linha, gasto, dias: distancia(linha.data, gasto.data) })),
+        .map((gasto) => ({
+          linha,
+          gasto,
+          dias: Math.abs(diasEntre(linha.data, gasto.data)),
+          igual: mesmaParcela(linha.parcela, gasto.parcela),
+        })),
     )
-    .filter(({ dias }) => dias <= TOLERANCIA_EM_DIAS)
-    .sort((a, b) => a.dias - b.dias)
+    // Duas parcelas diferentes nunca são a mesma. Sem parcela anotada, podem ser.
+    .filter(({ linha, gasto, dias, igual }) => {
+      return dias <= TOLERANCIA_EM_DIAS && (igual || !linha.parcela || !gasto.parcela)
+    })
+    .sort((a, b) => Number(b.igual) - Number(a.igual) || a.dias - b.dias)
 
   const linhasUsadas = new Set<LinhaDaFatura>()
   const gastosUsados = new Set<Gasto>()
@@ -44,9 +68,25 @@ export function conciliar(fatura: LinhaDaFatura[], gastos: Gasto[]): Conciliacao
     casados.push({ linha, gasto })
   }
 
+  // O que veio de uma fatura já foi confirmado por ela, que pode ser de outro cartão.
+  const deveriaEstar = periodoDe(fatura)
   return {
     casados,
     novas: fatura.filter((linha) => !linhasUsadas.has(linha)),
-    semPar: noCartao.filter((gasto) => !gastosUsados.has(gasto)),
+    semPar: noCartao.filter(
+      (gasto) =>
+        !gastosUsados.has(gasto) && gasto.origem !== 'importacao' && deveriaEstar(gasto.data),
+    ),
   }
+}
+
+/** Fora do período das compras à vista, o gasto pode estar em outra fatura. */
+function periodoDe(fatura: LinhaDaFatura[]): (data: Data) => boolean {
+  const datas = fatura
+    .filter((linha) => !linha.parcela)
+    .map((linha) => linha.data)
+    .sort()
+  const [primeira, ultima] = [datas[0], datas.at(-1)]
+  if (!primeira || !ultima) return () => false
+  return (data) => data >= primeira && diasEntre(data, ultima) >= ATRASO_EM_DIAS
 }

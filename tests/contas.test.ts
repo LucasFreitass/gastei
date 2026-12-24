@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { contasDoMes, mesDaUltimaParcela } from '../src/dominio/contas.ts'
+import { contasDoMes, mesDaUltimaParcela, mesQueFecha } from '../src/dominio/contas.ts'
 import { conta } from './fabrica.ts'
 
 test.each([
@@ -10,6 +10,7 @@ test.each([
 ])('a conta de dezembro que vence no dia %i é a de %s', (dia, vencimento) => {
   const contas = [conta({ dia, desde: '2026-12' })]
   expect(contasDoMes(contas, [], '2026-12')[0]?.vencimento).toBe(vencimento)
+  expect(mesQueFecha(vencimento)).toBe('2026-12')
 })
 
 test('cada vencimento aparece em um mês só', () => {
@@ -51,11 +52,11 @@ test('ordena por vencimento', () => {
 })
 
 test('conta as parcelas até a última', () => {
-  const ate = mesDaUltimaParcela('2027-01', { numero: 24, total: 48 })
-  expect(ate).toBe('2029-01')
-  const carro = conta({ nome: 'Carro', ate, parcelas: 48 })
-  const parcela = (mes: string) => contasDoMes([carro], [], mes)[0]?.parcela
-  expect(parcela('2026-12')).toEqual({ numero: 24, total: 48 })
-  expect(parcela('2028-12')).toEqual({ numero: 48, total: 48 })
-  expect(parcela('2029-01')).toBeUndefined()
+  const ate = mesDaUltimaParcela('2027-01', { numero: 10, total: 36 })
+  expect(ate).toBe('2029-03')
+  const moto = conta({ nome: 'Moto', ate, parcelas: 36 })
+  const parcela = (mes: string) => contasDoMes([moto], [], mes)[0]?.parcela
+  expect(parcela('2026-12')).toEqual({ numero: 10, total: 36 })
+  expect(parcela('2029-02')).toEqual({ numero: 36, total: 36 })
+  expect(parcela('2029-03')).toBeUndefined()
 })

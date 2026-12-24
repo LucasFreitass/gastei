@@ -29,13 +29,13 @@ const gravarConta = (dados: Conta): Mudanca => ({ tabela: 'contas', acao: 'grava
 
 describe('cópia no aparelho e nuvem', () => {
   test('o que um aparelho anota aparece igual no outro', async () => {
-    const carro = conta({ nome: 'Carro', ate: '2029-01', parcelas: 48 })
+    const moto = conta({ nome: 'Moto', ate: '2029-03', parcelas: 36 })
     const compra = gasto({ parcela: { numero: 2, total: 3 } })
-    const registro = { conta: carro.id, mes: '2027-01', valor: 92450, pagaEm: '2027-01-08' }
+    const registro = { conta: moto.id, mes: '2027-01', valor: 71830, pagaEm: '2027-01-08' }
     const ajustes = { limiteDiaADia: 160000, nomes: { Outros: 'Diversos' } }
     await mudar(
       celular,
-      gravarConta(carro),
+      gravarConta(moto),
       { tabela: 'registros', acao: 'gravar', dados: registro },
       gravarGasto(compra),
       { tabela: 'ajustes', acao: 'gravar', dados: ajustes },
@@ -43,7 +43,7 @@ describe('cópia no aparelho e nuvem', () => {
     await sincronizar(nuvem, celular)
     await sincronizar(nuvem, computador)
 
-    expect(await computador.contas.toArray()).toEqual([carro])
+    expect(await computador.contas.toArray()).toEqual([moto])
     expect(await computador.registros.toArray()).toEqual([registro])
     expect(await computador.gastos.toArray()).toEqual([compra])
     expect(await computador.ajustes.toArray()).toEqual([ajustes])

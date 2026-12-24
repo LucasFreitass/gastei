@@ -1,4 +1,5 @@
 import { normalizar } from './categorias.ts'
+import { somar } from './dinheiro.ts'
 import type { Centavos, Gasto } from './tipos.ts'
 
 export type Agrupamento = 'dia' | 'categoria' | 'loja'
@@ -24,7 +25,7 @@ export function agrupar(gastos: Gasto[], por: Agrupamento): Grupo[] {
   )
   const lista = [...grupos].map(([chave, doGrupo]) => ({
     chave,
-    total: doGrupo.reduce((total, gasto) => total + gasto.valor, 0),
+    total: somar(doGrupo),
     gastos: doGrupo,
   }))
   return por === 'dia' ? lista : lista.sort((a, b) => b.total - a.total)

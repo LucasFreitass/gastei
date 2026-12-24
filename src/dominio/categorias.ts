@@ -6,14 +6,54 @@ export type Aprendidas = ReadonlyMap<string, Categoria>
 const PISTAS: [Categoria, string[]][] = [
   [
     'Carro e combustível',
-    ['POSTO', 'COMBUSTIVE', 'SHELL', 'IPIRANGA', 'ESTACIONAMENTO', 'PEDAGIO'],
+    [
+      'POSTO',
+      'COMBUSTIVE',
+      'COMERCIO DE COMB',
+      'SHELL',
+      'IPIRANGA',
+      'ESTACIONAMENTO',
+      'PEDAGIO',
+      'LAVACAO',
+    ],
   ],
   ['Mercado', ['MERCADO', 'ATACAD', 'HORTIFRUTI']],
-  ['Comida fora', ['RESTAURANTE', 'LANCH', 'PIZZ', 'PADARIA', 'CAFE', 'BURGER', 'IFOOD']],
+  [
+    'Comida fora',
+    [
+      'RESTAURANTE',
+      'LANCH',
+      'PIZZ',
+      'PADARIA',
+      'CAFE',
+      'BURGER',
+      'IFOOD',
+      'IFD',
+      'MC DONALDS',
+      'HOT DOG',
+      'BEBIDAS',
+      'CHOPERIA',
+      'CONFEITARIA',
+      'CONVENIENCIA',
+    ],
+  ],
   ['Saúde', ['FARMACIA', 'DROGARIA', 'CLINICA', 'LABORATORIO']],
-  ['Lazer', ['CINEMA', 'BOLICHE', 'INGRESSO', 'HOTEL', 'AIRBNB']],
-  ['Assinaturas', ['NETFLIX', 'SPOTIFY', 'APPLE.COM', 'GOOGLE ONE']],
-  ['Compras', ['AMAZON', 'SHOPEE', 'MAGAZINE']],
+  ['Lazer', ['CINEMA', 'BOLICHE', 'BOWLING', 'INGRESSO', 'HOTEL', 'AIRBNB']],
+  [
+    'Assinaturas',
+    [
+      'NETFLIX',
+      'SPOTIFY',
+      'APPLE.COM',
+      'GOOGLE ONE',
+      'CLAUDE',
+      'CHATGPT',
+      'TOTALPASS',
+      'WELLHUB',
+      'ANUIDADE',
+    ],
+  ],
+  ['Compras', ['AMAZON', 'SHOPEE', 'MAGAZINE', 'ALIEXPRESS', 'SNEAKERS', 'HAVAN']],
 ]
 
 /** Tira acentos, números e sobras: "Posto São João 0042" vira "POSTO SAO JOAO". */
@@ -32,8 +72,8 @@ export function categorizar(loja: string, aprendidas: Aprendidas = new Map()): C
   const corrigida = aprendidas.get(nome)
   if (corrigida) return corrigida
 
-  // O Mercado Livre é loja, não supermercado.
-  if (nome.includes('MERCADO LIVRE') || nome.includes('MERCADOLIVRE')) return 'Compras'
+  // Estes têm "mercado" no nome, mas não são supermercado.
+  if (/MERCADO ?(LIVRE|PAGO)/.test(nome)) return 'Compras'
   return PISTAS.find(([, pistas]) => pistas.some((pista) => nome.includes(pista)))?.[0] ?? 'Outros'
 }
 

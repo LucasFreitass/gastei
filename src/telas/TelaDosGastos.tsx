@@ -4,9 +4,9 @@ import { Escolha } from '../componentes/Campos.tsx'
 import { FolhaDaConta } from '../componentes/FolhaDaConta.tsx'
 import { FormularioDeGasto } from '../componentes/FormularioDeGasto.tsx'
 import { diaDaSemana, diaEMes, nomeDoMes } from '../dominio/datas.ts'
-import { formatar } from '../dominio/dinheiro.ts'
+import { formatar, somar } from '../dominio/dinheiro.ts'
 import { type Agrupamento, agrupar, buscar, type Grupo } from '../dominio/grupos.ts'
-import type { Categoria, Centavos, ContaDoMes, Gasto, Mes } from '../dominio/tipos.ts'
+import type { Categoria, ContaDoMes, Gasto, Mes } from '../dominio/tipos.ts'
 import { useHoje, useMes, useNomeDaCategoria } from '../ganchos.ts'
 
 type Visao = 'todos' | Agrupamento
@@ -17,8 +17,6 @@ const VISOES: { valor: Visao; texto: string }[] = [
   { valor: 'categoria', texto: 'Por categoria' },
   { valor: 'loja', texto: 'Por loja' },
 ]
-
-const somar = (itens: { valor: Centavos }[]) => itens.reduce((soma, { valor }) => soma + valor, 0)
 
 export function TelaDosGastos({ mes }: { mes: Mes }) {
   const hoje = useHoje()

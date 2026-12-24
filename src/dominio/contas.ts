@@ -1,5 +1,5 @@
-import { dataNoMes, mesesEntre, somarMeses } from './datas.ts'
-import type { Conta, ContaDoMes, Mes, Parcela, Registro } from './tipos.ts'
+import { dataNoMes, mesDe, mesesEntre, somarMeses } from './datas.ts'
+import type { Conta, ContaDoMes, Data, Mes, Parcela, Registro } from './tipos.ts'
 
 const ULTIMO_DIA_DO_ACERTO = 15
 
@@ -9,6 +9,12 @@ const ULTIMO_DIA_DO_ACERTO = 15
  */
 export const mesDoVencimento = (dia: number, mes: Mes): Mes =>
   dia <= ULTIMO_DIA_DO_ACERTO ? somarMeses(mes, 1) : mes
+
+/** O caminho de volta: a que mês pertence o que vence em uma data. */
+export function mesQueFecha(vencimento: Data): Mes {
+  const mes = mesDe(vencimento)
+  return Number(vencimento.slice(8, 10)) <= ULTIMO_DIA_DO_ACERTO ? somarMeses(mes, -1) : mes
+}
 
 /** As contas de um mês, da que vence primeiro para a última. */
 export function contasDoMes(contas: Conta[], registros: Registro[], mes: Mes): ContaDoMes[] {
