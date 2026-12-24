@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { duasColunas, emLista, emPdf, planilha } from '../tests/faturas.ts'
 
 const HOJE = new Date('2027-01-14T10:00:00-03:00')
 
@@ -183,4 +184,74 @@ test('a demonstração abre sem conta', async ({ page }) => {
   await page.getByRole('link', { name: 'Ver onde gastei' }).click()
   await expect(page.getByText('Posto Horizonte')).toBeVisible()
   expect(erros).toEqual([])
+})
+
+const escolherArquivo = (page: Page, name: string, conteudo: Uint8Array) =>
+  page.getByLabel('Escolher arquivo').setInputFiles({
+    name,
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from(conteudo),
+  })
+
+test('importa o Excel sem repetir o que já foi anotado', async ({ page }) => {
+  await entrar(page, emailDe())
+  await page.getByRole('button', { name: 'Adicionar conta' }).click()
+  await page.getByRole('radio', { name: 'Fatura do cartão' }).check()
+  await page.getByLabel('Nome').fill('Cartão')
+  await page.getByLabel('Vence no dia').fill('7')
+  await page.getByRole('button', { name: 'Salvar conta' }).click()
+  for (const [valor, loja, data] of [
+    ['18,50', 'Padoca', '2027-01-13'],
+    ['99,00', 'Engano', '2027-01-08'],
+  ] as const) {
+    await page.getByRole('button', { name: 'Anotar gasto' }).click()
+    await page.getByLabel('Valor').fill(valor)
+    await page.getByLabel('Onde foi').fill(loja)
+    await page.getByRole('radio', { name: 'Cartão' }).check()
+    await page.getByLabel('Data').fill(data)
+    await page.getByRole('button', { name: 'Salvar gasto' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+  }
+
+  await page.getByRole('link', { name: 'Importar fatura' }).click()
+  await escolherArquivo(page, 'fatura.xlsx', planilha)
+  await expect(page.getByRole('heading', { name: 'Fatura de janeiro' })).toBeVisible()
+  await expect(page.getByText('1 de 7')).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Cartão' })).toBeChecked()
+  await page.getByRole('checkbox', { name: 'Engano' }).check()
+  await page.getByLabel('Categoria de Praca 2').selectOption('Lazer')
+  await page.getByRole('button', { name: 'Importar 6 compras' }).click()
+
+  // 505,80 da fatura. O pagamento de 400,00 quitou a anterior e não é gasto.
+  await expect(total(page)).toHaveText(/505,80/)
+  await expect(page.getByText('16/10')).toBeHidden()
+  await expect(page.getByText('01/01 · Outros · parcela 4 de 10')).toBeVisible()
+  await expect(page.getByText('09/01 · Lazer')).toHaveCount(2)
+  await expect(page.getByText('Engano')).toBeHidden()
+  await page.getByRole('link', { name: 'Voltar' }).click()
+  await expect(page.getByText('Falta R$ 505,80')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Importar fatura' }).click()
+  await escolherArquivo(page, 'fatura.xlsx', planilha)
+  await expect(page.getByText('7 de 7')).toBeVisible()
+  await expect(page.getByText('Todas as compras desta fatura já estão anotadas.')).toBeVisible()
+  await page.getByRole('button', { name: 'Concluir' }).click()
+  await expect(total(page)).toHaveText(/505,80/)
+})
+
+test('importa os dois formatos de PDF e explica um arquivo errado', async ({ page }) => {
+  await page.goto('/?demo#/importar')
+  await escolherArquivo(page, 'foto.pdf', Buffer.from('%PDF-1.4 quebrado'))
+  await expect(page.getByRole('alert')).toContainText('Não reconheci esta fatura')
+
+  await escolherArquivo(page, 'fatura.pdf', emPdf(duasColunas))
+  await expect(page.getByRole('heading', { name: /^Fatura de dezembro/ })).toBeVisible()
+  await expect(page.getByText('0 de 4')).toBeVisible()
+  await expect(page.getByText('Moveis Lua')).toBeVisible()
+  await expect(page.getByRole('alert')).toBeHidden()
+
+  await page.getByRole('button', { name: 'Escolher outro arquivo' }).click()
+  await escolherArquivo(page, 'fatura.pdf', emPdf(emLista))
+  await page.getByRole('button', { name: 'Importar 3 compras' }).click()
+  await expect(page.getByText('Curso Rio')).toBeVisible()
 })

@@ -353,6 +353,53 @@ details[open] > summary .abre::after {
   clip-path: inset(50%);
 }
 
+/* Importação */
+
+.importar {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.arquivo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.arquivo input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.arquivo:focus-within {
+  outline: 3px solid var(--apoio);
+  outline-offset: 2px;
+}
+
+.novas li {
+  align-items: start;
+}
+
+.novas .valor {
+  padding-top: 0.625rem;
+}
+
+select {
+  max-width: 100%;
+  min-height: 2.75rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--apoio);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
 /* Ações e avisos */
 
 .botao {

@@ -1,3 +1,4 @@
+import { somar } from './dinheiro.ts'
 import type { Centavos, ContaDoMes, Gasto, Mes } from './tipos.ts'
 
 export type Aviso = 'tranquilo' | 'atencao' | 'estourou'
@@ -22,8 +23,6 @@ interface Entrada {
 /** Parcelas e assinaturas já estavam decididas antes de o mês começar. */
 const ehPrevisto = (gasto: Gasto) => gasto.parcela !== null || gasto.categoria === 'Assinaturas'
 
-const somar = (valores: Centavos[]) => valores.reduce((total, valor) => total + valor, 0)
-
 /**
  * Responde "quanto já gastei no mês?".
  *
@@ -39,14 +38,14 @@ export function resumirMes({ mes, contas, gastos, limiteDiaADia }: Entrada): Res
     gastosDoMes.filter((gasto) => ehPrevisto(gasto) === previsto),
   )
 
-  const fixo = somar([...fixas, ...previstos].map((item) => item.valor))
-  const diaADia = somar(avulsos.map((gasto) => gasto.valor))
+  const fixo = somar([...fixas, ...previstos])
+  const diaADia = somar(avulsos)
 
   return {
     fixo,
     diaADia,
     total: fixo + diaADia,
-    faltaPagar: somar(contas.filter((conta) => !conta.pagaEm).map((conta) => conta.valor)),
+    faltaPagar: somar(contas.filter((conta) => !conta.pagaEm)),
     limite: limiteDiaADia === null ? null : fixo + limiteDiaADia,
     aviso: limiteDiaADia === null ? null : avisar(diaADia, limiteDiaADia),
   }

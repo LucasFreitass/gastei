@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { contasDoMes, mesDaUltimaParcela } from '../src/dominio/contas.ts'
+import { contasDoMes, mesDaUltimaParcela, mesQueFecha } from '../src/dominio/contas.ts'
 import { conta } from './fabrica.ts'
 
 test.each([
@@ -10,6 +10,7 @@ test.each([
 ])('a conta de dezembro que vence no dia %i é a de %s', (dia, vencimento) => {
   const contas = [conta({ dia, desde: '2026-12' })]
   expect(contasDoMes(contas, [], '2026-12')[0]?.vencimento).toBe(vencimento)
+  expect(mesQueFecha(vencimento)).toBe('2026-12')
 })
 
 test('cada vencimento aparece em um mês só', () => {
