@@ -29,6 +29,7 @@ O Gastei parte de duas ideias:
 | Importação da fatura | Lê Excel e PDF, com a fatura aberta ou fechada, sem repetir o que já foi anotado. | 2 |
 | Automação do iPhone | A compra no cartão é anotada na hora, com o app fechado. | 3 |
 | Avisos | Lembra dos vencimentos e avisa em 80% e 100% do limite. | 4 |
+| Versão para computador | O mesmo endereço se adapta sozinho à tela larga. | 5 |
 
 ## Regras que dão trabalho
 
@@ -107,6 +108,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 - [ ] **Etapa 2:** importação de Excel e PDF
 - [ ] **Etapa 3:** automação do iPhone
 - [ ] **Etapa 4:** avisos de vencimento e de limite
+- [ ] **Etapa 5:** versão para computador, com a tela larga bem aproveitada
 - [ ] Publicação do app e da demonstração
 
 O detalhe de cada etapa está nas [issues](https://github.com/LucasFreitass/gastei/issues).
