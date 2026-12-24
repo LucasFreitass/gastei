@@ -1,0 +1,141 @@
+import { expect, type Page, test } from '@playwright/test'
+
+const HOJE = new Date('2027-01-14T10:00:00-03:00')
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(HOJE)
+})
+
+async function entrar(page: Page, email: string) {
+  await page.goto('/')
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByLabel('Senha').fill('senha-de-teste')
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await expect(page.getByRole('heading', { name: 'Já gastei em janeiro' })).toBeVisible()
+}
+
+async function criarConta(page: Page, nome: string, valor: string, dia: string) {
+  await page.getByRole('button', { name: 'Adicionar conta' }).click()
+  await page.getByLabel('Nome').fill(nome)
+  await page.getByLabel('Valor por mês').fill(valor)
+  await page.getByLabel('Vence no dia').fill(dia)
+  await page.getByRole('button', { name: 'Salvar conta' }).click()
+  await expect(page.getByRole('button', { name: `Paguei ${nome}` })).toBeVisible()
+}
+
+async function anotar(page: Page, valor: string, loja: string) {
+  await page.getByRole('button', { name: 'Anotar gasto' }).click()
+  await page.getByLabel('Valor').fill(valor)
+  await page.getByLabel('Onde foi').fill(loja)
+  await page.getByRole('button', { name: 'Salvar gasto' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+}
+
+const total = (page: Page) => page.locator('.total')
+
+/** Uma conta por teste, porque eles rodam ao mesmo tempo no mesmo servidor. */
+const emailDe = () => `${crypto.randomUUID()}@exemplo.com`
+
+test('senha errada explica o que houve', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('E-mail').fill(emailDe())
+  await page.getByLabel('Senha').fill('outra')
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await expect(page.getByRole('alert')).toHaveText('E-mail ou senha não conferem.')
+})
+
+test('conta fixa, pagamento e valor de um mês só', async ({ page }) => {
+  await entrar(page, emailDe())
+  await criarConta(page, 'Aluguel', '1.350,00', '10')
+  await expect(total(page)).toHaveText(/1\.350,00/)
+  await expect(page.getByText('Venceu em 10/01')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Paguei Aluguel' }).click()
+  await expect(page.getByText('Paga em 14/01')).toBeVisible()
+  await expect(page.getByText('Tudo pago')).toBeVisible()
+  await page.getByRole('button', { name: 'Paguei Aluguel' }).click()
+  await expect(page.getByText('Falta R$ 1.350,00')).toBeVisible()
+
+  await page.getByRole('button', { name: /^Aluguel/ }).click()
+  await page.getByLabel('Valor em janeiro').fill('1400')
+  await page.getByRole('button', { name: 'Salvar valor' }).click()
+  await expect(total(page)).toHaveText(/1\.400,00/)
+  await page.getByRole('link', { name: 'Ir para fevereiro' }).click()
+  await expect(total(page)).toHaveText(/1\.350,00/)
+})
+
+test('parcelamento mostra a parcela e termina no mês certo', async ({ page }) => {
+  await entrar(page, emailDe())
+  await page.getByRole('button', { name: 'Adicionar conta' }).click()
+  await page.getByLabel('Nome').fill('Curso')
+  await page.getByLabel('Valor por mês').fill('200')
+  await page.getByLabel('Vence no dia').fill('20')
+  await page.getByLabel('É um parcelamento').check()
+  await page.getByLabel('Parcela de janeiro').fill('5')
+  await page.getByLabel('Total de parcelas').fill('6')
+  await page.getByRole('button', { name: 'Salvar conta' }).click()
+  await expect(page.getByText('5 de 6')).toBeVisible()
+  await page.getByRole('link', { name: 'Ir para fevereiro' }).click()
+  await expect(page.getByText('6 de 6')).toBeVisible()
+  await page.getByRole('link', { name: 'Ir para março' }).click()
+  await expect(page.getByRole('button', { name: /^Curso/ })).toBeHidden()
+})
+
+test('gasto manual entra no total, no limite e no detalhe', async ({ page }) => {
+  await entrar(page, emailDe())
+  await page.getByRole('link', { name: 'Escolher o limite' }).click()
+  await page.getByLabel('Limite do dia a dia, por mês').fill('100')
+  await page.getByText('Nomes das categorias').click()
+  await page.getByLabel('Comida fora').fill('Lanches')
+  await page.getByRole('button', { name: 'Salvar ajustes' }).click()
+  await expect(page.getByText('Dentro do limite no dia a dia')).toBeVisible()
+
+  await anotar(page, '85,50', 'Padaria Aurora')
+  await expect(total(page)).toHaveText(/85,50/)
+  await expect(page.getByText('Perto do limite no dia a dia')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Ver onde gastei' }).click()
+  await expect(page.getByRole('heading', { name: 'quinta-feira, 14' })).toBeVisible()
+  await page.getByRole('radio', { name: 'Por categoria' }).check()
+  await page.locator('summary', { hasText: 'Lanches' }).click()
+  await page.getByRole('button', { name: /Padaria Aurora/ }).click()
+  await page.getByRole('button', { name: 'Apagar gasto' }).click()
+  await expect(page.getByText('Nenhum gasto anotado neste mês.')).toBeVisible()
+})
+
+test('sem internet abre, anota e envia depois', async ({ page, context, browser }) => {
+  const email = emailDe()
+  await entrar(page, email)
+  await anotar(page, '10', 'Antes')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  await expect(total(page)).toHaveText(/10,00/)
+
+  await context.setOffline(true)
+  await page.reload()
+  await expect(total(page)).toHaveText(/10,00/)
+  await anotar(page, '7,25', 'Sem sinal')
+  await expect(total(page)).toHaveText(/17,25/)
+  await expect(page.getByText('Sem internet. 1 mudança será enviada depois.')).toBeVisible()
+
+  await context.setOffline(false)
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(page.getByRole('status')).toBeHidden()
+
+  const outro = await browser.newPage()
+  await outro.clock.setFixedTime(HOJE)
+  await entrar(outro, email)
+  await expect(total(outro)).toHaveText(/17,25/)
+  await outro.close()
+})
+
+test('a demonstração abre sem conta', async ({ page }) => {
+  const erros: string[] = []
+  page.on('console', (mensagem) => mensagem.type() === 'error' && erros.push(mensagem.text()))
+  await page.goto('/?demo')
+  await expect(page.getByText('Demonstração com dados inventados.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Paguei Energia' })).toBeVisible()
+  await page.getByRole('link', { name: 'Ver onde gastei' }).click()
+  await expect(page.getByText('Posto Horizonte')).toBeVisible()
+  expect(erros).toEqual([])
+})
