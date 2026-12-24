@@ -101,6 +101,8 @@ VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_KEY=sb_publishable_...
 ```
 
+4. Publish to Cloudflare with `npm run build` and `npx wrangler deploy`, or connect the repository to a Worker to publish on every push to `main`.
+
 ## Status
 
 - [x] Rules for month total, matching, categories and amount parsing
