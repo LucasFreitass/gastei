@@ -17,6 +17,7 @@ Um gasto pode chegar pela automação do iPhone, pela importação da fatura (Ex
 - Conta fixa entra no dia 1, mesmo antes de paga. Esse dinheiro já está comprometido, e o total não dá saltos no dia do vencimento.
 - Compra parcelada conta só a parcela do mês.
 - A fatura do cartão não é somada, porque as compras dela já contaram, cada uma no seu dia.
+- Assinatura conta como gasto fixo.
 
 O limite vale para o dia a dia, a única parte que ainda dá para mudar no meio do mês. Os avisos saem em 80% e em 100%.
 
@@ -38,11 +39,16 @@ O app reconhece a loja por palavras do nome. Quando a pessoa corrige, a correç�
 
 **Motivo:** é previsível, funciona sem internet, não custa nada e não envia os gastos para outro serviço.
 
-## 6. Os dados ficam na nuvem, com uma cópia no aparelho (planejado)
+## 6. Os dados ficam na nuvem, com uma cópia no aparelho
 
-**Motivo:** a automação do iPhone roda com o app fechado, e um app web não recebe dados nessa hora. Ela precisa de um servidor para entregar o gasto.
+**Motivo:** a automação do iPhone vai rodar com o app fechado, e um app web não recebe dados nessa hora. Ela precisa de um servidor para entregar o gasto. Com a nuvem como fonte principal, o celular e o computador também mostram a mesma coisa.
 
-**Como vai funcionar:** o banco na nuvem é a fonte principal. O aparelho guarda os últimos dados para abrir sem internet e envia depois o que foi anotado nesse período.
+**Como funciona:** cada mudança é gravada no aparelho e entra em uma fila, na mesma transação. Quando há internet, a fila vai inteira em um pedido, e a resposta traz como tudo ficou. O que foi anotado durante o envio é reaplicado por cima da resposta.
+
+- O banco grava o lote inteiro ou nada, e repetir o envio não muda o resultado. Se a resposta se perder, basta enviar de novo.
+- Se dois aparelhos mudarem o mesmo item, vale o último envio.
+
+**Custo:** cada resposta traz todos os dados. Para uma pessoa, são poucas centenas de quilobytes por ano. Se pesar, o próximo passo é trazer só o que mudou.
 
 É o contrário do [Repete](https://github.com/LucasFreitass/repete), em que o aparelho é a fonte principal, porque lá tudo nasce dentro do app.
 
@@ -53,3 +59,17 @@ A chave fica guardada em um atalho do iPhone, fora do app. Se vazar, permite no 
 ## 8. Nenhum dado real no repositório
 
 Faturas e anotações ficam em `dados-pessoais/`, que o Git ignora, assim como qualquer PDF ou planilha. Os exemplos e os testes usam dados inventados.
+
+## 9. O pagamento guarda o valor pago
+
+Uma conta tem um valor padrão e, em cada mês, pode ter um valor próprio, como a de energia. Ao tocar em "Paguei", o valor é guardado junto. Assim, um reajuste não altera os meses já pagos.
+
+## 10. O isolamento entre contas fica no banco
+
+Cada tabela só libera as linhas do dono, pela segurança por linha do Postgres. A chave que vai no app é pública e, sozinha, não lê nada.
+
+Os testes rodam o mesmo SQL da publicação em um Postgres em memória. Eles conferem que uma pessoa não lê, não altera e não apaga os dados de outra e que, sem entrar na conta, nada responde.
+
+## 11. A demonstração é o próprio app
+
+O endereço com `?demo` abre o app com dados inventados, em um banco local separado e sem nuvem. As datas partem do dia de hoje, e tudo recomeça a cada visita.

@@ -9,13 +9,15 @@ dados-pessoais/
 # Dependências e build
 node_modules/
 dist/
+dist-teste/
 coverage/
 *.tsbuildinfo
 
 # Segredos
 .env
 .env.*
-!.env.example
+!.env.production
+!.env.teste
 .dev.vars*
 
 # Sistema e ferramentas
