@@ -48,7 +48,7 @@ test('conta fixa, pagamento e valor de um mês só', async ({ page }) => {
   await entrar(page, emailDe())
   await criarConta(page, 'Aluguel', '1.350,00', '10')
   await expect(total(page)).toHaveText(/1\.350,00/)
-  await expect(page.getByText('Venceu em 10/01')).toBeVisible()
+  await expect(page.getByText('Vence em 10/02')).toBeVisible()
 
   await page.getByRole('button', { name: 'Paguei Aluguel' }).click()
   await expect(page.getByText('Paga em 14/01')).toBeVisible()
@@ -57,18 +57,39 @@ test('conta fixa, pagamento e valor de um mês só', async ({ page }) => {
   await expect(page.getByText('Falta R$ 1.350,00')).toBeVisible()
 
   await page.getByRole('button', { name: /^Aluguel/ }).click()
-  await page.getByLabel('Valor em janeiro').fill('1400')
+  await page.getByLabel('Valor em janeiro').fill('1400,00')
   await page.getByRole('button', { name: 'Salvar valor' }).click()
   await expect(total(page)).toHaveText(/1\.400,00/)
   await page.getByRole('link', { name: 'Ir para fevereiro' }).click()
   await expect(total(page)).toHaveText(/1\.350,00/)
 })
 
+test('no começo do mês, avisa o que falta pagar do mês que passou', async ({ page }) => {
+  await entrar(page, emailDe())
+  await page.getByRole('link', { name: 'Ir para dezembro' }).click()
+  await page.getByRole('button', { name: 'Adicionar conta' }).click()
+  await page.getByLabel('Nome').fill('Aluguel')
+  await page.getByLabel('Valor por mês').pressSequentially('135000')
+  await expect(page.getByLabel('Valor por mês')).toHaveValue(/^R\$\s1\.350,00$/)
+  await page.getByLabel('Vence no dia').fill('10')
+  await expect(page.getByText('vence em 10/01.')).toBeVisible()
+  await page.getByRole('button', { name: 'Salvar conta' }).click()
+  await expect(page.getByText('Venceu em 10/01')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Ir para janeiro' }).click()
+  await page.getByRole('link', { name: /^Falta pagar R\$\s1\.350,00 de dezembro/ }).click()
+  await page.getByRole('button', { name: 'Paguei Aluguel' }).click()
+  await expect(page.getByText('Tudo pago')).toBeVisible()
+  await page.getByRole('link', { name: 'Ir para janeiro' }).click()
+  await expect(total(page)).toHaveText(/1\.350,00/)
+  await expect(page.getByRole('link', { name: /^Falta pagar/ })).toBeHidden()
+})
+
 test('parcelamento mostra a parcela e termina no mês certo', async ({ page }) => {
   await entrar(page, emailDe())
   await page.getByRole('button', { name: 'Adicionar conta' }).click()
   await page.getByLabel('Nome').fill('Curso')
-  await page.getByLabel('Valor por mês').fill('200')
+  await page.getByLabel('Valor por mês').fill('200,00')
   await page.getByLabel('Vence no dia').fill('20')
   await page.getByLabel('É um parcelamento').check()
   await page.getByLabel('Parcela de janeiro').fill('5')
@@ -84,7 +105,7 @@ test('parcelamento mostra a parcela e termina no mês certo', async ({ page }) =
 test('gasto manual entra no total, no limite e no detalhe', async ({ page }) => {
   await entrar(page, emailDe())
   await page.getByRole('link', { name: 'Escolher o limite' }).click()
-  await page.getByLabel('Limite do dia a dia, por mês').fill('100')
+  await page.getByLabel('Limite do dia a dia, por mês').fill('100,00')
   await page.getByText('Nomes das categorias').click()
   await page.getByLabel('Comida fora').fill('Lanches')
   await page.getByRole('button', { name: 'Salvar ajustes' }).click()
@@ -106,7 +127,7 @@ test('gasto manual entra no total, no limite e no detalhe', async ({ page }) => 
 test('sem internet abre, anota e envia depois', async ({ page, context, browser }) => {
   const email = emailDe()
   await entrar(page, email)
-  await anotar(page, '10', 'Antes')
+  await anotar(page, '10,00', 'Antes')
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
   await expect(total(page)).toHaveText(/10,00/)

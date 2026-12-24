@@ -4,7 +4,7 @@ import { banco } from './dados/atual.ts'
 import { UNICA } from './dados/banco.ts'
 import { enviarAgora, lerEnvio, ouvirEnvio } from './dados/envio.ts'
 import { contasDoMes } from './dominio/contas.ts'
-import { diaDeHoje } from './dominio/datas.ts'
+import { diaDeHoje, somarMeses } from './dominio/datas.ts'
 import { resumirMes } from './dominio/mes.ts'
 import type { Ajustes, Categoria, Data, Mes } from './dominio/tipos.ts'
 
@@ -37,7 +37,7 @@ export function useMes(mes: Mes) {
   return useLiveQuery(async () => {
     const [contas, registros, gastos, ajustes] = await Promise.all([
       banco.contas.toArray(),
-      banco.registros.where({ mes }).toArray(),
+      banco.registros.where('mes').anyOf(mes, somarMeses(mes, 1)).toArray(),
       banco.gastos.where('data').startsWith(mes).toArray(),
       banco.ajustes.get(UNICA),
     ])

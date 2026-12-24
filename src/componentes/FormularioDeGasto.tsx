@@ -5,15 +5,7 @@ import { mudar } from '../dados/banco.ts'
 import { aprender, categorizar } from '../dominio/categorias.ts'
 import { CATEGORIAS, type Categoria, type Gasto, type Meio } from '../dominio/tipos.ts'
 import { useHoje, useNomeDaCategoria } from '../ganchos.ts'
-import {
-  Campo,
-  CampoDeValor,
-  Erro,
-  Escolha,
-  lerPositivo,
-  paraEditar,
-  VALOR_INVALIDO,
-} from './Campos.tsx'
+import { Campo, CampoDeValor, Erro, Escolha, SEM_VALOR } from './Campos.tsx'
 import { Folha } from './Folha.tsx'
 
 const MEIOS: { valor: Meio; texto: string }[] = [
@@ -30,7 +22,7 @@ export function FormularioDeGasto({ gasto, aoFechar }: { gasto?: Gasto; aoFechar
 
   // Um estorno é editado sem o sinal e continua sendo estorno.
   const sinal = gasto && gasto.valor < 0 ? -1 : 1
-  const [valor, setValor] = useState(gasto ? paraEditar(gasto.valor * sinal) : '')
+  const [valor, setValor] = useState(gasto ? gasto.valor * sinal : null)
   const [loja, setLoja] = useState(gasto?.loja ?? '')
   const [escolhida, setEscolhida] = useState<Categoria | undefined>(gasto?.categoria)
   const [meio, setMeio] = useState<Meio>(gasto?.meio ?? 'pix')
@@ -42,8 +34,7 @@ export function FormularioDeGasto({ gasto, aoFechar }: { gasto?: Gasto; aoFechar
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
-    const centavos = lerPositivo(valor)
-    if (centavos === null) return setErro(VALOR_INVALIDO)
+    if (!valor) return setErro(SEM_VALOR)
     await mudar(banco, {
       tabela: 'gastos',
       acao: 'gravar',
@@ -51,7 +42,7 @@ export function FormularioDeGasto({ gasto, aoFechar }: { gasto?: Gasto; aoFechar
         id: gasto?.id ?? crypto.randomUUID(),
         data,
         loja: loja.trim() || nomeDaCategoria(categoria),
-        valor: centavos * sinal,
+        valor: valor * sinal,
         categoria,
         origem: gasto?.origem ?? 'manual',
         meio,
@@ -73,8 +64,8 @@ export function FormularioDeGasto({ gasto, aoFechar }: { gasto?: Gasto; aoFechar
           rotulo={sinal < 0 ? 'Valor do estorno' : 'Valor'}
           className="grande"
           autoFocus={!gasto}
-          value={valor}
-          onChange={(evento) => setValor(evento.target.value)}
+          valor={valor}
+          aoMudar={setValor}
         />
         <Erro>{erro}</Erro>
         <Campo
