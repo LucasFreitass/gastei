@@ -29,6 +29,7 @@ Gastei starts from two ideas:
 | Statement import | Reads Excel and PDF, from open or closed statements, without repeating what is already there. | 2 |
 | iPhone automation | A card purchase is recorded right away, with the app closed. | 3 |
 | Alerts | Due date reminders, and warnings at 80% and 100% of the limit. | 4 |
+| Desktop version | The same address adapts to a wide screen on its own. | 5 |
 
 ## The tricky part
 
@@ -107,6 +108,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 - [ ] **Stage 2:** Excel and PDF import
 - [ ] **Stage 3:** iPhone automation
 - [ ] **Stage 4:** due date and limit alerts
+- [ ] **Stage 5:** desktop version that makes good use of a wide screen
 - [ ] Publish the app and the demo
 
 Each stage is described in the [issues](https://github.com/LucasFreitass/gastei/issues).
