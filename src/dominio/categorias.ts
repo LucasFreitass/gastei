@@ -1,4 +1,4 @@
-import type { Categoria } from './tipos.ts'
+import type { Categoria, Gasto } from './tipos.ts'
 
 /** Correções feitas pela pessoa: nome normalizado da loja e a categoria certa. */
 export type Aprendidas = ReadonlyMap<string, Categoria>
@@ -35,4 +35,10 @@ export function categorizar(loja: string, aprendidas: Aprendidas = new Map()): C
   // O Mercado Livre é loja, não supermercado.
   if (nome.includes('MERCADO LIVRE') || nome.includes('MERCADOLIVRE')) return 'Compras'
   return PISTAS.find(([, pistas]) => pistas.some((pista) => nome.includes(pista)))?.[0] ?? 'Outros'
+}
+
+/** A última categoria usada em cada loja é a que vale para as próximas compras. */
+export function aprender(gastos: Gasto[]): Aprendidas {
+  const doMaisAntigo = gastos.toSorted((a, b) => a.data.localeCompare(b.data))
+  return new Map(doMaisAntigo.map((gasto) => [normalizar(gasto.loja), gasto.categoria]))
 }
