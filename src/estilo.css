@@ -190,7 +190,6 @@ dd {
 }
 
 .apagar,
-.atrasadas,
 .erro {
   color: var(--alerta);
 }
@@ -308,10 +307,10 @@ dd {
   color: var(--apoio);
 }
 
-.atrasadas {
-  display: block;
-  padding: 0.75rem 0;
-  font-weight: 600;
+.anterior {
+  display: grid;
+  gap: 0.25rem;
+  text-decoration: none;
 }
 
 .grupo summary {
@@ -343,6 +342,10 @@ details[open] > summary .abre::after {
 .filtros {
   display: grid;
   gap: 1rem;
+}
+
+.filtros .escolha span {
+  padding-inline: 0.75rem;
 }
 
 .filtros legend {

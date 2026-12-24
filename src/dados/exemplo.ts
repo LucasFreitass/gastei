@@ -7,8 +7,8 @@ import { type Banco, esvaziar, UNICA } from './banco.ts'
 const CONTAS: [nome: string, valor: number, dia: number][] = [
   ['Aluguel', 135000, 8],
   ['Internet', 8990, 10],
+  ['Celular', 4500, 12],
   ['Energia', 11240, 15],
-  ['Celular', 4500, 18],
   ['Condomínio', 32000, 20],
 ]
 
@@ -48,7 +48,7 @@ export async function comecarExemplo(banco: Banco, hoje: Data): Promise<void> {
     nome: 'Fatura do cartão',
     tipo: 'fatura',
     valor: 118640,
-    dia: 22,
+    dia: 7,
     desde: anterior,
     ate: null,
     parcelas: null,

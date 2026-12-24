@@ -1,14 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { type FormEvent, useState } from 'react'
 import { Link, useLocation } from 'wouter'
-import {
-  Campo,
-  CampoDeValor,
-  Erro,
-  lerPositivo,
-  paraEditar,
-  VALOR_INVALIDO,
-} from '../componentes/Campos.tsx'
+import { Campo, CampoDeValor } from '../componentes/Campos.tsx'
 import { Confirmar } from '../componentes/Folha.tsx'
 import { banco, emDemonstracao } from '../dados/atual.ts'
 import { esvaziar, mudar, UNICA } from '../dados/banco.ts'
@@ -38,23 +31,18 @@ export function TelaDeAjustes() {
 
 function Formulario({ ajustes }: { ajustes: Ajustes }) {
   const [, irPara] = useLocation()
-  const [limite, setLimite] = useState(
-    ajustes.limiteDiaADia ? paraEditar(ajustes.limiteDiaADia) : '',
-  )
+  const [limite, setLimite] = useState(ajustes.limiteDiaADia)
   const [nomes, setNomes] = useState(ajustes.nomes)
-  const [erro, setErro] = useState('')
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
-    const limiteDiaADia = limite.trim() ? lerPositivo(limite) : null
-    if (limite.trim() && limiteDiaADia === null) return setErro(VALOR_INVALIDO)
     const mudados = Object.entries(nomes)
       .map(([categoria, nome]) => [categoria, nome.trim()])
       .filter(([categoria, nome]) => nome && nome !== categoria)
     await mudar(banco, {
       tabela: 'ajustes',
       acao: 'gravar',
-      dados: { limiteDiaADia, nomes: Object.fromEntries(mudados) },
+      dados: { limiteDiaADia: limite || null, nomes: Object.fromEntries(mudados) },
     })
     irPara('/')
   }
@@ -65,14 +53,13 @@ function Formulario({ ajustes }: { ajustes: Ajustes }) {
         rotulo="Limite do dia a dia, por mês"
         className="grande"
         required={false}
-        value={limite}
-        onChange={(evento) => setLimite(evento.target.value)}
+        valor={limite}
+        aoMudar={setLimite}
       />
       <p className="apoio">
         Mercado, comida fora, combustível e outras compras. Contas fixas, parcelas e assinaturas
         ficam de fora, porque já estavam decididas antes de o mês começar.
       </p>
-      <Erro>{erro}</Erro>
       <details className="grupo">
         <summary>
           <span className="abre">Nomes das categorias</span>
