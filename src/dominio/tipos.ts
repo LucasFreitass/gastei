@@ -31,6 +31,19 @@ export interface Parcela {
   total: number
 }
 
+/** A fatura em que uma compra veio: a conta e o mês em que ela vence. */
+export interface FaturaDoGasto {
+  conta: string
+  mes: Mes
+}
+
+/** Um gasto dividido com alguém, que vai devolver o resto. */
+export interface Divisao {
+  minhaParte: Centavos
+  com: string | null
+  devolvida: boolean
+}
+
 export interface Gasto {
   id: string
   /** Dia em que o gasto conta. Em uma parcela, é o dia em que ela foi cobrada. */
@@ -42,6 +55,10 @@ export interface Gasto {
   origem: Origem
   meio: Meio
   parcela: Parcela | null
+  /** Nulo até a fatura ser importada. */
+  fatura: FaturaDoGasto | null
+  /** Nulo quando o gasto é todo meu. O valor continua sendo o da compra inteira. */
+  divisao: Divisao | null
 }
 
 /** Conta que se repete todo mês. */
@@ -79,6 +96,12 @@ export interface ContaDoMes {
   vencimento: Data
   pagaEm: Data | null
   parcela: Parcela | null
+}
+
+/** O total de um mês anterior ao app, sem detalhe. */
+export interface MesAntigo {
+  mes: Mes
+  total: Centavos
 }
 
 export interface Ajustes {

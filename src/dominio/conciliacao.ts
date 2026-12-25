@@ -1,5 +1,6 @@
+import { mesmaFatura } from './contas.ts'
 import { dataNoMes, mesDe } from './datas.ts'
-import type { Data, Gasto, LinhaDaFatura, Mes, Parcela } from './tipos.ts'
+import type { Data, FaturaDoGasto, Gasto, LinhaDaFatura, Mes, Parcela } from './tipos.ts'
 
 export interface Conciliacao {
   /** Compras da fatura que já estavam anotadas. */
@@ -36,9 +37,19 @@ export function datarParcelas(linhas: LinhaDaFatura[], mes: Mes): LinhaDaFatura[
  * Cada linha da fatura casa com um único gasto. Assim, dois pedágios de mesmo
  * valor no mesmo dia continuam sendo dois, e importar a mesma fatura de novo
  * não cria nada.
+ *
+ * Um gasto que já veio em outra fatura só casa com uma linha idêntica. É o caso
+ * de quem importou na conta errada e importa de novo na certa. Uma compra
+ * parecida em outro cartão é outra compra.
  */
-export function conciliar(fatura: LinhaDaFatura[], gastos: Gasto[]): Conciliacao {
+export function conciliar(
+  fatura: LinhaDaFatura[],
+  gastos: Gasto[],
+  desta: FaturaDoGasto | null,
+): Conciliacao {
   const noCartao = gastos.filter((gasto) => gasto.meio === 'cartao')
+  const deOutra = (gasto: Gasto) =>
+    Boolean(desta && gasto.fatura) && !mesmaFatura(gasto.fatura, desta)
 
   const candidatos = fatura
     .flatMap((linha) =>
@@ -49,13 +60,21 @@ export function conciliar(fatura: LinhaDaFatura[], gastos: Gasto[]): Conciliacao
           gasto,
           dias: Math.abs(diasEntre(linha.data, gasto.data)),
           igual: mesmaParcela(linha.parcela, gasto.parcela),
+          outra: deOutra(gasto),
         })),
+    )
+    .filter(
+      ({ linha, gasto, dias, igual, outra }) =>
+        !outra || (dias === 0 && igual && linha.loja === gasto.loja),
     )
     // Duas parcelas diferentes nunca são a mesma. Sem parcela anotada, podem ser.
     .filter(({ linha, gasto, dias, igual }) => {
       return dias <= TOLERANCIA_EM_DIAS && (igual || !linha.parcela || !gasto.parcela)
     })
-    .sort((a, b) => Number(b.igual) - Number(a.igual) || a.dias - b.dias)
+    .sort(
+      (a, b) =>
+        Number(a.outra) - Number(b.outra) || Number(b.igual) - Number(a.igual) || a.dias - b.dias,
+    )
 
   const linhasUsadas = new Set<LinhaDaFatura>()
   const gastosUsados = new Set<Gasto>()
@@ -68,15 +87,17 @@ export function conciliar(fatura: LinhaDaFatura[], gastos: Gasto[]): Conciliacao
     casados.push({ linha, gasto })
   }
 
-  // O que veio de uma fatura já foi confirmado por ela, que pode ser de outro cartão.
-  const deveriaEstar = periodoDe(fatura)
+  const noPeriodo = periodoDe(fatura)
+  const deveriaEstar = (gasto: Gasto) => {
+    // Estava nesta fatura na última importação e não está mais.
+    if (gasto.fatura) return desta !== null && mesmaFatura(gasto.fatura, desta)
+    // O que veio de um arquivo já foi confirmado por ele, que pode ser de outro cartão.
+    return gasto.origem !== 'importacao' && noPeriodo(gasto.data)
+  }
   return {
     casados,
     novas: fatura.filter((linha) => !linhasUsadas.has(linha)),
-    semPar: noCartao.filter(
-      (gasto) =>
-        !gastosUsados.has(gasto) && gasto.origem !== 'importacao' && deveriaEstar(gasto.data),
-    ),
+    semPar: noCartao.filter((gasto) => !gastosUsados.has(gasto) && deveriaEstar(gasto)),
   }
 }
 

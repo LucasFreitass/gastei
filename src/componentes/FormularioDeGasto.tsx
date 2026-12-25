@@ -14,6 +14,7 @@ import {
 } from '../dominio/tipos.ts'
 import { useHoje, useNomeDaCategoria } from '../ganchos.ts'
 import { Campo, CampoDeValor, Erro, Escolha, SEM_VALOR } from './Campos.tsx'
+import { CamposDaDivisao, comecarRascunho, lerRascunho } from './CamposDaDivisao.tsx'
 import { Folha } from './Folha.tsx'
 
 const MEIOS: { valor: Meio; texto: string }[] = [
@@ -40,6 +41,7 @@ export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
   const [valor, setValor] = useState(
     gasto ? gasto.valor * sinal : recebido ? acharValor(recebido.texto) : null,
   )
+  const [rascunho, setRascunho] = useState(() => comecarRascunho(valor ?? 0, gasto?.divisao))
   const [loja, setLoja] = useState(gasto?.loja ?? '')
   const [escolhida, setEscolhida] = useState<Categoria | undefined>(gasto?.categoria)
   const [meio, setMeio] = useState<Meio>(gasto?.meio ?? (recebido ? 'cartao' : 'pix'))
@@ -52,6 +54,8 @@ export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
     if (!valor) return setErro(SEM_VALOR)
+    const divisao = sinal < 0 ? null : lerRascunho(valor, rascunho)
+    if (typeof divisao === 'string') return setErro(divisao)
     const dados: Gasto = {
       id: gasto?.id ?? recebido?.id ?? crypto.randomUUID(),
       data,
@@ -61,6 +65,8 @@ export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
       origem: gasto?.origem ?? (recebido ? 'automacao' : 'manual'),
       meio,
       parcela: gasto?.parcela ?? null,
+      fatura: (meio === 'cartao' && gasto?.fatura) || null,
+      divisao,
     }
     if (recebido) await mudar(banco, ...trocarPorGasto(recebido, dados))
     else await mudar(banco, { tabela: 'gastos', acao: 'gravar', dados })
@@ -84,6 +90,7 @@ export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
           valor={valor}
           aoMudar={setValor}
         />
+        {sinal > 0 && <CamposDaDivisao valor={valor} rascunho={rascunho} aoMudar={setRascunho} />}
         <Erro>{erro}</Erro>
         <Campo
           rotulo="Onde foi"

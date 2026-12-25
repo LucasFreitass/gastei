@@ -28,6 +28,8 @@ export async function anotarRecebidos(banco: Banco): Promise<void> {
       origem: 'automacao',
       meio: 'cartao',
       parcela: null,
+      fatura: null,
+      divisao: null,
     })
   })
   if (mudancas.length > 0) await mudar(banco, ...mudancas)

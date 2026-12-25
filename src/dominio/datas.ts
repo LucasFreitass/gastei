@@ -51,11 +51,15 @@ const escrever = (opcoes: Intl.DateTimeFormatOptions) => {
 
 const soMes = escrever({ month: 'long' })
 const mesEAno = escrever({ month: 'long', year: 'numeric' })
+const mesAbreviado = escrever({ month: 'short' })
 
 /** "janeiro", ou "janeiro de 2028" quando não é o ano atual. */
 export function nomeDoMes(mes: Mes, hoje: Data): string {
   return (mes.slice(0, 4) === hoje.slice(0, 4) ? soMes : mesEAno)(`${mes}-01`)
 }
+
+/** "jan". */
+export const mesCurto = (mes: Mes): string => mesAbreviado(`${mes}-01`).replace('.', '')
 
 /** "quinta-feira, 14". */
 export const diaDaSemana = escrever({ weekday: 'long', day: 'numeric' })

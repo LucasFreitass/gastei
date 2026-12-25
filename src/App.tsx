@@ -10,7 +10,9 @@ import { ehMes, mesDe } from './dominio/datas.ts'
 import { useEnvio, useHoje, useSincronia } from './ganchos.ts'
 import { FormularioDeEntrada, TelaDeEntrada } from './telas/Entrar.tsx'
 import { TelaDaAutomacao } from './telas/TelaDaAutomacao.tsx'
+import { TelaDaFatura } from './telas/TelaDaFatura.tsx'
 import { TelaDeAjustes } from './telas/TelaDeAjustes.tsx'
+import { TelaDeComparar } from './telas/TelaDeComparar.tsx'
 import { TelaDeImportar } from './telas/TelaDeImportar.tsx'
 import { TelaDoMes } from './telas/TelaDoMes.tsx'
 import { TelaDosGastos } from './telas/TelaDosGastos.tsx'
@@ -52,6 +54,12 @@ function Telas() {
       <Route path="/importar" component={TelaDeImportar} />
       <Route path="/:mes/gastos">
         {({ mes }) => <TelaDosGastos mes={ehMes(mes) ? mes : mesAtual} />}
+      </Route>
+      <Route path="/:mes/comparar">
+        {({ mes }) => <TelaDeComparar mes={ehMes(mes) ? mes : mesAtual} />}
+      </Route>
+      <Route path="/:mes/fatura/:conta">
+        {({ mes, conta }) => <TelaDaFatura mes={ehMes(mes) ? mes : mesAtual} id={conta} />}
       </Route>
       <Route path="/:mes">
         {({ mes }) => (ehMes(mes) ? <TelaDoMes key={mes} mes={mes} /> : <Redirect to="/" />)}

@@ -30,7 +30,11 @@ const gravarConta = (dados: Conta): Mudanca => ({ tabela: 'contas', acao: 'grava
 describe('cópia no aparelho e nuvem', () => {
   test('o que um aparelho anota aparece igual no outro', async () => {
     const moto = conta({ nome: 'Moto', ate: '2029-03', parcelas: 36 })
-    const compra = gasto({ parcela: { numero: 2, total: 3 } })
+    const compra = gasto({
+      parcela: { numero: 2, total: 3 },
+      fatura: { conta: moto.id, mes: '2027-02' },
+      divisao: { minhaParte: 0, com: 'Bia', devolvida: false },
+    })
     const registro = { conta: moto.id, mes: '2027-01', valor: 71830, pagaEm: '2027-01-08' }
     const ajustes = { limiteDiaADia: 160000, nomes: { Outros: 'Diversos' } }
     await mudar(
@@ -150,6 +154,7 @@ describe('permissões no banco', () => {
       ajustes: null,
       recebidos: [],
       chave: null,
+      historico: [],
     })
     // Usar os mesmos ids cria ou apaga só do lado de quem pediu.
     await daIntrusa.sincronizar([
@@ -167,10 +172,36 @@ describe('permissões no banco', () => {
   })
 
   test('sem entrar na conta, nada responde', async () => {
-    const pedidos = TABELAS.map((tabela) => `select * from public.${tabela}`)
+    const pedidos = [...TABELAS, 'historico'].map((tabela) => `select * from public.${tabela}`)
     for (const sql of [...pedidos, `select public.sincronizar('[]')`]) {
       await expect(como(pg, null, sql)).rejects.toThrow('permission denied')
     }
+  })
+
+  test('o histórico só é lido, e só por quem é dono', async () => {
+    await pg.query('insert into public.historico (dono, mes, total) values ($1, $2, $3)', [
+      pessoa,
+      '2025-03',
+      123400,
+    ])
+    await sincronizar(nuvem, celular)
+    expect(await celular.historico.toArray()).toEqual([{ mes: '2025-03', total: 123400 }])
+    const outra = await criarPessoa(pg)
+    expect(await como(pg, outra, 'select * from public.historico')).toEqual([])
+    for (const sql of [
+      'delete from public.historico',
+      `insert into public.historico values ('${outra}', '2025-03', 1)`,
+    ]) {
+      await expect(como(pg, outra, sql)).rejects.toThrow('permission denied')
+    }
+  })
+
+  test.each([
+    ['maior que o valor', { valor: 1000, divisao: { minhaParte: 1001 } }],
+    ['de um estorno', { valor: -1000, divisao: { minhaParte: 0 } }],
+  ])('o banco recusa uma parte %s', async (_, { valor, divisao }) => {
+    const dados = gasto({ valor, divisao: { ...divisao, com: null, devolvida: false } })
+    await expect(nuvem.sincronizar([gravarGasto(dados)])).rejects.toThrow('check constraint')
   })
 
   test('uma mudança inválida desfaz o lote inteiro', async () => {

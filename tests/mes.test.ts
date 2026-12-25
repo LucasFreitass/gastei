@@ -53,6 +53,16 @@ describe('quanto já gastei no mês', () => {
     expect(resumirMes({ ...base, gastos }).diaADia).toBe(3000)
   })
 
+  test('de um gasto dividido entra só a minha parte, devolvida ou não', () => {
+    const divisao = { minhaParte: 6000, com: null, devolvida: false }
+    const gastos = [
+      gasto({ valor: 10000, divisao }),
+      gasto({ valor: 10000, divisao: { ...divisao, devolvida: true } }),
+      gasto({ valor: 8000, parcela: { numero: 1, total: 2 }, divisao }),
+    ]
+    expect(resumirMes({ ...base, gastos })).toMatchObject({ diaADia: 12000, fixo: 106000 })
+  })
+
   test.each([
     [39999, 'tranquilo'],
     [40000, 'atencao'],

@@ -1,5 +1,13 @@
 import Dexie, { type Table } from 'dexie'
-import type { Ajustes, Chave, Conta, Gasto, Recebido, Registro } from '../dominio/tipos.ts'
+import type {
+  Ajustes,
+  Chave,
+  Conta,
+  Gasto,
+  MesAntigo,
+  Recebido,
+  Registro,
+} from '../dominio/tipos.ts'
 
 /** Uma mudança feita no aparelho, no mesmo formato que o servidor recebe. */
 export type Mudanca =
@@ -26,6 +34,7 @@ export class Banco extends Dexie {
   ajustes!: Table<Ajustes, number>
   recebidos!: Table<Recebido, string>
   chave!: Table<Chave, number>
+  historico!: Table<MesAntigo, string>
   pendencias!: Table<{ ordem?: number; mudanca: Mudanca }, number>
   sessao!: Table<Sessao, number>
 
@@ -41,6 +50,7 @@ export class Banco extends Dexie {
       pendencias: '++ordem',
     })
     this.version(2).stores({ recebidos: 'id, recebidoEm', chave: '' })
+    this.version(3).stores({ gastos: 'id, data, [fatura.conta+fatura.mes]', historico: 'mes' })
   }
 }
 

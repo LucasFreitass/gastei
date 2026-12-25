@@ -41,6 +41,14 @@ A mesma compra pode chegar por mais de uma entrada. O app junta as que têm o me
 
 A lista de conferência só traz o que foi anotado dentro do período da fatura. Os dois últimos dias ficam de fora, porque uma compra recente pode ainda não ter aparecido nela.
 
+### Cada compra sabe em que fatura veio
+
+Ao importar, as compras novas e as que já estavam anotadas ficam ligadas à conta e ao mês da fatura. É o que permite abrir a fatura e ver as compras dela.
+
+Com mais de um cartão, a ligação também evita engano: uma compra de mesmo valor em outra fatura é outra compra, e não a mesma. A exceção é a linha idêntica, com a mesma loja, data e valor. Ela muda de fatura, para corrigir quem importou o arquivo na conta errada.
+
+**Custo:** uma compra anotada só aparece dentro da fatura depois da importação, porque antes disso o app não sabe de que cartão ela é.
+
 ### Parcelas
 
 A fatura traz cada parcela com a data da compra, que pode ser de meses atrás. Quando essa data é de outro mês, a parcela conta no dia 1 do mês da fatura. Parcelas de números diferentes nunca são tratadas como a mesma compra, mesmo com valor igual.
@@ -121,3 +129,27 @@ Algumas faturas colam a cidade no nome da loja e cortam o texto. O app remove a 
 ### Sem o menu Compartilhar no iPhone
 
 O ideal seria tocar em "Compartilhar" no app do banco e escolher o Gastei. O Safari não permite que um app web [receba arquivos assim](https://caniuse.com/mdn-manifests_webapp_share_target). Por isso, o arquivo é salvo no aparelho e escolhido dentro do app.
+
+## 13. O gasto dividido guarda o valor inteiro e a minha parte
+
+Um presente de R$ 200,00 dividido meio a meio aparece com R$ 200,00 na fatura e com R$ 100,00 no total do mês.
+
+**Motivo:** a fatura cobra o valor inteiro, e é ele que casa com a linha do arquivo. Mas metade desse dinheiro volta, então não é um gasto meu. Guardar os dois números atende às duas telas sem criar gastos extras.
+
+**Como funciona:** a divisão começa na metade e pode ser mudada. O que falta receber fica em "Vão me devolver", até um toque em "Recebi". Em uma compra parcelada, a parcela seguinte já chega dividida.
+
+**Custo:** o total do mês conta com a devolução antes de ela acontecer. Se a pessoa não pagar, é preciso desfazer a divisão.
+
+## 14. Um gráfico só
+
+A tela "Comparar meses" responde a uma pergunta: este mês está mais caro que o normal? São doze colunas, a linha da média e uma frase com a diferença. Tocar em uma coluna mostra o valor dela.
+
+**Motivo:** um gráfico precisa mostrar algo que o número sozinho não mostra. A divisão por categoria já aparece em barras na lista de gastos, e um segundo gráfico repetiria a informação.
+
+- A média usa só os meses terminados, porque o atual ainda vai crescer.
+- As colunas partem do zero. Cortar a base faria uma diferença pequena parecer grande.
+- Os valores também estão em uma lista, para quem não consegue ler o gráfico.
+
+### Meses anteriores ao app
+
+Desses meses existe só o total, vindo de anotações antigas. Ele fica em uma tabela separada, que o app lê e não altera. Quando há um total antigo, ele vale no lugar da soma dos gastos, que seria parcial.

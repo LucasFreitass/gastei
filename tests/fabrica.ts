@@ -10,6 +10,8 @@ export function gasto(dados: Partial<Gasto> = {}): Gasto {
     origem: 'automacao',
     meio: 'cartao',
     parcela: null,
+    fatura: null,
+    divisao: null,
     ...dados,
   }
 }

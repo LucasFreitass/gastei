@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { minhaParte, valorInteiro } from '../src/dominio/divisao.ts'
 import { agrupar, buscar } from '../src/dominio/grupos.ts'
 import { gasto } from './fabrica.ts'
 
@@ -8,7 +9,7 @@ const gastos = [
   gasto({ data: '2027-01-09', loja: 'Padaria', valor: 2000, categoria: 'Mercado' }),
 ]
 const resumo = (por: Parameters<typeof agrupar>[1]) =>
-  agrupar(gastos, por).map(({ chave, total }) => [chave, total])
+  agrupar(gastos, por, minhaParte).map(({ chave, total }) => [chave, total])
 
 test('por dia, do mais recente ao mais antigo', () => {
   expect(resumo('dia')).toEqual([
@@ -29,6 +30,12 @@ test('por categoria', () => {
     ['Saúde', 10000],
     ['Mercado', 7000],
   ])
+})
+
+test('um gasto dividido soma a minha parte ou o valor inteiro', () => {
+  const dividido = gasto({ divisao: { minhaParte: 400, com: null, devolvida: true } })
+  expect(agrupar([dividido], 'loja', minhaParte)[0]?.total).toBe(400)
+  expect(agrupar([dividido], 'loja', valorInteiro)[0]?.total).toBe(1000)
 })
 
 test('busca por loja ou categoria, sem acento', () => {

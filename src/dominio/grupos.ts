@@ -1,5 +1,6 @@
 import { normalizar } from './categorias.ts'
 import { somar } from './dinheiro.ts'
+import type { Medida } from './divisao.ts'
 import type { Centavos, Gasto } from './tipos.ts'
 
 export type Agrupamento = 'dia' | 'categoria' | 'loja'
@@ -18,14 +19,14 @@ const CHAVES: Record<Agrupamento, (gasto: Gasto) => string> = {
 }
 
 /** Dias do mais recente ao mais antigo; categorias e lojas, da maior soma à menor. */
-export function agrupar(gastos: Gasto[], por: Agrupamento): Grupo[] {
+export function agrupar(gastos: Gasto[], por: Agrupamento, quanto: Medida): Grupo[] {
   const grupos = Map.groupBy(
     gastos.toSorted((a, b) => b.data.localeCompare(a.data)),
     CHAVES[por],
   )
   const lista = [...grupos].map(([chave, doGrupo]) => ({
     chave,
-    total: somar(doGrupo),
+    total: somar(doGrupo, quanto),
     gastos: doGrupo,
   }))
   return por === 'dia' ? lista : lista.sort((a, b) => b.total - a.total)
