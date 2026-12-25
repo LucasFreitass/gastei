@@ -88,72 +88,75 @@ export function ListaDeGastos({ mes, gastos, contas = [], quanto, vazia, cabecal
     <>
       {cabecalho(somar(achados, quanto) + somar(contasAchadas), visao, procura)}
 
-      <div className="filtros">
-        <input
-          type="search"
-          aria-label="Buscar loja ou categoria"
-          placeholder="Buscar loja ou categoria"
-          value={procura}
-          onChange={(evento) => setProcura(evento.target.value)}
-        />
-        <Escolha
-          rotulo="Agrupar"
-          nome="visao"
-          opcoes={VISOES}
-          escolhida={visao}
-          aoEscolher={setVisao}
-        />
-      </div>
+      <div className="painel principal">
+        <div className="filtros">
+          <input
+            type="search"
+            aria-label="Buscar loja ou categoria"
+            placeholder="Buscar loja ou categoria"
+            value={procura}
+            onChange={(evento) => setProcura(evento.target.value)}
+          />
+          <Escolha
+            rotulo="Agrupar"
+            nome="visao"
+            opcoes={VISOES}
+            escolhida={visao}
+            aoEscolher={setVisao}
+          />
+        </div>
 
-      {achados.length + contasAchadas.length === 0 && (
-        <p>{procura ? `Nada encontrado para "${procura}".` : vazia}</p>
-      )}
+        {achados.length + contasAchadas.length === 0 && (
+          <p>{procura ? `Nada encontrado para "${procura}".` : vazia}</p>
+        )}
 
-      {visao === 'todos' && (
-        <ul className="lista">
-          {linhas(achados.toSorted((a, b) => b.data.localeCompare(a.data)))}
-          {contasAchadas.map((conta) => (
-            <li key={conta.id}>
-              <button type="button" className="nome" onClick={() => setAberta(conta)}>
-                {conta.nome}
-                <small>
-                  Conta fixa
-                  {conta.parcela && ` · parcela ${conta.parcela.numero} de ${conta.parcela.total}`}
-                </small>
-              </button>
-              <span className="valor">{formatar(conta.valor)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+        {visao === 'todos' && (
+          <ul className="lista">
+            {linhas(achados.toSorted((a, b) => b.data.localeCompare(a.data)))}
+            {contasAchadas.map((conta) => (
+              <li key={conta.id}>
+                <button type="button" className="nome" onClick={() => setAberta(conta)}>
+                  {conta.nome}
+                  <small>
+                    Conta fixa
+                    {conta.parcela &&
+                      ` · parcela ${conta.parcela.numero} de ${conta.parcela.total}`}
+                  </small>
+                </button>
+                <span className="valor">{formatar(conta.valor)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {grupos.map((grupo) =>
-        visao === 'dia' ? (
-          <section key={grupo.chave}>
-            <header className="linha">
-              <h2>{titulo(grupo)}</h2>
-              <strong>{formatar(grupo.total)}</strong>
-            </header>
-            <ul className="lista">{linhas(grupo.gastos)}</ul>
-          </section>
-        ) : (
-          <details key={`${visao}-${grupo.chave}`} className="grupo">
-            <summary>
-              <span className="linha">
-                <span className="abre">{titulo(grupo)}</span>
+        {grupos.map((grupo) =>
+          visao === 'dia' ? (
+            <section key={grupo.chave}>
+              <header className="linha">
+                <h2>{titulo(grupo)}</h2>
                 <strong>{formatar(grupo.total)}</strong>
-              </span>
-              <span className="regua fina" aria-hidden="true">
-                <span
-                  className="usado"
-                  style={{ width: `${(Math.max(grupo.total, 0) / maior) * 100}%` }}
-                />
-              </span>
-            </summary>
-            <ul className="lista">{linhas(grupo.gastos)}</ul>
-          </details>
-        ),
-      )}
+              </header>
+              <ul className="lista">{linhas(grupo.gastos)}</ul>
+            </section>
+          ) : (
+            <details key={`${visao}-${grupo.chave}`} className="grupo">
+              <summary>
+                <span className="linha">
+                  <span className="abre">{titulo(grupo)}</span>
+                  <strong>{formatar(grupo.total)}</strong>
+                </span>
+                <span className="regua fina" aria-hidden="true">
+                  <span
+                    className="usado"
+                    style={{ width: `${(Math.max(grupo.total, 0) / maior) * 100}%` }}
+                  />
+                </span>
+              </summary>
+              <ul className="lista">{linhas(grupo.gastos)}</ul>
+            </details>
+          ),
+        )}
+      </div>
 
       {editando && <FormularioDeGasto gasto={editando} aoFechar={() => setEditando(null)} />}
       {aberta && <FolhaDaConta conta={aberta} mes={mes} aoFechar={() => setAberta(null)} />}

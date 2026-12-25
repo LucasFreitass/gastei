@@ -27,14 +27,14 @@ export function TelaDeAjustes() {
   if (!lido) return null
 
   return (
-    <main>
+    <main className="lado-a-lado">
       <nav className="linha">
         <Link href="/">‹ Voltar</Link>
       </nav>
       <h1>Ajustes</h1>
       <Formulario ajustes={lido.ajustes} />
       {!emDemonstracao && lido.sessao && (
-        <>
+        <div className="painel principal">
           <Avisos ajustes={lido.ajustes} aparelho={lido.sessao.aparelho} />
           <section>
             <h2>Automação do iPhone</h2>
@@ -44,7 +44,7 @@ export function TelaDeAjustes() {
             </Link>
           </section>
           <Conta email={lido.sessao.email} />
-        </>
+        </div>
       )}
     </main>
   )

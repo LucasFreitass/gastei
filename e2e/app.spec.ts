@@ -1,41 +1,10 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { duasColunas, emLista, emPdf, planilha } from '../tests/faturas.ts'
-
-const HOJE = new Date('2027-01-14T10:00:00-03:00')
+import { anotar, criarConta, emailDe, entrar, escolherArquivo, HOJE, total } from './ajuda.ts'
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(HOJE)
 })
-
-async function entrar(page: Page, email: string) {
-  await page.goto('/')
-  await page.getByLabel('E-mail').fill(email)
-  await page.getByLabel('Senha').fill('senha-de-teste')
-  await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('heading', { name: 'Já gastei em janeiro' })).toBeVisible()
-}
-
-async function criarConta(page: Page, nome: string, valor: string, dia: string) {
-  await page.getByRole('button', { name: 'Adicionar conta' }).click()
-  await page.getByLabel('Nome').fill(nome)
-  await page.getByLabel('Valor por mês').fill(valor)
-  await page.getByLabel('Vence no dia').fill(dia)
-  await page.getByRole('button', { name: 'Salvar conta' }).click()
-  await expect(page.getByRole('button', { name: `Paguei ${nome}` })).toBeVisible()
-}
-
-async function anotar(page: Page, valor: string, loja: string) {
-  await page.getByRole('button', { name: 'Anotar gasto' }).click()
-  await page.getByLabel('Valor').fill(valor)
-  await page.getByLabel('Onde foi').fill(loja)
-  await page.getByRole('button', { name: 'Salvar gasto' }).click()
-  await expect(page.getByRole('dialog')).toBeHidden()
-}
-
-const total = (page: Page) => page.locator('.total')
-
-/** Uma conta por teste, porque eles rodam ao mesmo tempo no mesmo servidor. */
-const emailDe = () => `${crypto.randomUUID()}@exemplo.com`
 
 test('senha errada explica o que houve', async ({ page }) => {
   await page.goto('/')
@@ -256,13 +225,6 @@ test('a demonstração abre sem conta', async ({ page }) => {
   await expect(page.getByText('Posto Horizonte')).toBeVisible()
   expect(erros).toEqual([])
 })
-
-const escolherArquivo = (page: Page, name: string, conteudo: Uint8Array) =>
-  page.getByLabel('Escolher arquivo').setInputFiles({
-    name,
-    mimeType: 'application/octet-stream',
-    buffer: Buffer.from(conteudo),
-  })
 
 test('importa o Excel sem repetir o que já foi anotado', async ({ page }) => {
   await entrar(page, emailDe())

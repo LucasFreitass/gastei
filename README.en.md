@@ -8,6 +8,8 @@ An app that tells me, halfway through the month, how much I have already spent a
 
 <img src="docs/assets/app.png" alt="Month screen in light and dark mode: total spent, everyday spending against the limit, and the month's bills with a Paid button">
 
+<img src="docs/assets/computador.png" alt="The same screen on a computer, in three columns: total and limit, bills of the month, and the expense list with search">
+
 > **Work in progress.** Bills, manual expenses and card statement import already work, online or offline. The iPhone automation and the alerts are being tested. See the [status](#status).
 
 ## The problem
@@ -34,7 +36,7 @@ Gastei starts from two ideas:
 | Month comparison | One chart shows whether the month is above or below average. | Extra |
 | [iPhone automation](docs/automacao.md) | A card purchase is recorded right away, with the app closed. Anything it cannot read waits for your review. | 3 |
 | Alerts | One notification the day before and on the due date, and another at 80% and 100% of the limit, with the app closed. | 4 |
-| Desktop version | The same address adapts to a wide screen on its own. | 5 |
+| Desktop version | At the same address, a wide screen shows the total, the bills and the expenses side by side. You can log an expense with the keyboard alone and drag the statement file in. | 5 |
 
 ## The tricky part
 
@@ -124,7 +126,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 - [x] **Extra:** statement purchases, split expenses, custom categories, month comparison and income
 - [ ] **Stage 3:** iPhone automation
 - [ ] **Stage 4:** due date and limit alerts
-- [ ] **Stage 5:** desktop version that makes good use of a wide screen
+- [x] **Stage 5:** desktop version
 - [ ] Publish the app and the demo
 
 Each stage is described in the [issues](https://github.com/LucasFreitass/gastei/issues).

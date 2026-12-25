@@ -1,18 +1,19 @@
-import { Link } from 'wouter'
+import { Link, Redirect } from 'wouter'
 import { ListaDeGastos } from '../componentes/ListaDeGastos.tsx'
 import { nomeDoMes } from '../dominio/datas.ts'
 import { formatar, somar } from '../dominio/dinheiro.ts'
 import { minhaParte } from '../dominio/divisao.ts'
 import type { Mes } from '../dominio/tipos.ts'
-import { useHoje, useMes } from '../ganchos.ts'
+import { useHoje, useMes, useTelaLarga } from '../ganchos.ts'
 
 export function TelaDosGastos({ mes }: { mes: Mes }) {
   const hoje = useHoje()
   const dados = useMes(mes)
+  // Na tela larga, esta lista já fica ao lado do total.
+  if (useTelaLarga()) return <Redirect to={`/${mes}`} replace />
   if (!dados) return null
 
-  // A fatura fica de fora, porque as compras dela já estão na lista.
-  const fixas = dados.contas.filter(({ tipo }) => tipo === 'fixa')
+  const { gastos, fixas } = dados
   return (
     <main>
       <nav className="linha">
@@ -20,7 +21,7 @@ export function TelaDosGastos({ mes }: { mes: Mes }) {
       </nav>
       <ListaDeGastos
         mes={mes}
-        gastos={dados.gastos}
+        gastos={gastos}
         contas={fixas}
         quanto={minhaParte}
         vazia="Nenhum gasto anotado neste mês."

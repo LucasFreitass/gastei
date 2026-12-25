@@ -25,7 +25,7 @@ export function TelaDeEntradas({ mes }: { mes: Mes }) {
   const falta = somar(entradas) - recebido
 
   return (
-    <main>
+    <main className="lado-a-lado">
       <nav className="linha">
         <Link href={`/${mes}`}>‹ Voltar</Link>
       </nav>
@@ -45,7 +45,7 @@ export function TelaDeEntradas({ mes }: { mes: Mes }) {
         </dl>
       </section>
 
-      <section aria-labelledby="titulo-entradas">
+      <section className="principal" aria-labelledby="titulo-entradas">
         <h2 id="titulo-entradas">Entradas do mês</h2>
         {entradas.length === 0 && (
           <p className="apoio">Anote o salário uma vez e ele aparece todo mês.</p>

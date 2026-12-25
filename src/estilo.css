@@ -65,6 +65,11 @@ main {
   padding: calc(env(safe-area-inset-top) + 1rem) 1.25rem calc(env(safe-area-inset-bottom) + 6.5rem);
 }
 
+/* No celular, os blocos da tela larga não existem: tudo segue em uma coluna só. */
+.painel {
+  display: contents;
+}
+
 h1,
 h2 {
   font-size: 1.0625rem;
@@ -815,4 +820,171 @@ input::placeholder {
   font-weight: 750;
   font-stretch: 82%;
   line-height: 1;
+}
+
+/* Tela larga. A mesma medida está em ganchos.ts, para o que muda de lugar. */
+
+@media (min-width: 60rem) {
+  main:not(.entrada),
+  .situacao {
+    max-width: 82rem;
+    padding-inline: 2rem;
+  }
+
+  main:not(.entrada) {
+    padding-bottom: 4rem;
+  }
+
+  /* Texto e campos continuam em uma largura boa de ler. */
+  main > * {
+    max-width: 40rem;
+  }
+
+  .lado-a-lado {
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: minmax(22rem, 26rem) minmax(0, 40rem);
+    column-gap: 3.5rem;
+  }
+
+  .lado-a-lado > * {
+    grid-column: 1;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .lado-a-lado > nav {
+    grid-column: 1 / -1;
+  }
+
+  .lado-a-lado > .principal {
+    grid-row: 2 / span 2;
+    grid-column: 2;
+    align-self: start;
+  }
+
+  /* O total e os botões continuam à vista enquanto a lista rola. */
+  .lado-a-lado > .fixo {
+    position: sticky;
+    top: 5.5rem;
+    grid-row: 2 / span 2;
+    align-self: start;
+  }
+
+  .do-mes {
+    grid-template-columns: minmax(22rem, 4fr) minmax(0, 5fr);
+  }
+
+  .do-mes > .fixo {
+    grid-row: 2;
+  }
+
+  .do-mes > .principal {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .comparar {
+    grid-template-columns: minmax(0, 7fr) minmax(18rem, 3fr);
+  }
+
+  .comparar .trecho {
+    height: 18rem;
+  }
+
+  .comparar .coluna {
+    width: 1.5rem;
+  }
+
+  .comparar .rotulo {
+    font-size: 0.8125rem;
+  }
+
+  .comparar .grupo summary {
+    padding-top: 0;
+  }
+
+  .painel {
+    display: grid;
+    gap: 2rem;
+    align-content: start;
+  }
+
+  main nav {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    padding-block: 0.75rem;
+    margin-bottom: -0.75rem;
+    background: var(--fundo);
+  }
+
+  .atalhos {
+    justify-content: flex-start;
+    column-gap: 1.5rem;
+  }
+
+  .filtros + .lista {
+    margin-top: -0.75rem;
+  }
+
+  nav .botao {
+    width: auto;
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    margin-left: 1rem;
+    font-size: 1rem;
+  }
+
+  .total {
+    font-size: 3.25rem;
+  }
+
+  .arquivo {
+    min-height: 10rem;
+    border: 2px dashed var(--coluna);
+    background: var(--cartao);
+    color: var(--tinta);
+  }
+
+  .folha {
+    margin: auto;
+    border-radius: 1.25rem;
+  }
+
+  .folha-conteudo {
+    padding: 1.25rem 1.5rem 1.5rem;
+  }
+}
+
+/* Três colunas: o total, as contas e os gastos. */
+@media (min-width: 76rem) {
+  .do-mes {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.2fr);
+  }
+
+  .do-mes > .painel + .painel {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .do-mes > .principal {
+    grid-row: 2;
+    grid-column: 3;
+  }
+}
+
+@media (hover: hover) {
+  a:hover,
+  .atalho:hover,
+  .discreto:hover,
+  button.nome:hover {
+    text-decoration-line: underline;
+    text-decoration-color: currentcolor;
+  }
+
+  .botao:hover,
+  .pagar:hover {
+    opacity: 0.85;
+  }
 }

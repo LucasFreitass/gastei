@@ -8,6 +8,8 @@ App para saber, no meio do mês, quanto já gastei e o que ainda falta pagar, se
 
 <img src="docs/assets/app.png" alt="Tela do mês nos modos claro e escuro: total gasto, ritmo do dia a dia em relação ao limite e contas do mês com o botão Paguei">
 
+<img src="docs/assets/computador.png" alt="A mesma tela em um computador, em três colunas: o total e o limite, as contas do mês e a lista de gastos com busca">
+
 > **Em construção.** Já dá para controlar contas, anotar gastos à mão e importar a fatura do cartão, com ou sem internet. A automação do iPhone e os avisos estão em teste. Veja o [andamento](#andamento).
 
 ## O problema
@@ -34,7 +36,7 @@ O Gastei parte de duas ideias:
 | Comparar meses | Um gráfico mostra se o mês está acima ou abaixo da média. | Extra |
 | [Automação do iPhone](docs/automacao.md) | A compra no cartão é anotada na hora, com o app fechado. O que não der para ler espera a sua conferência. | 3 |
 | Avisos | Uma notificação na véspera e no dia do vencimento, e outra em 80% e em 100% do limite, com o app fechado. | 4 |
-| Versão para computador | O mesmo endereço se adapta sozinho à tela larga. | 5 |
+| Versão para computador | No mesmo endereço, a tela larga mostra o total, as contas e os gastos lado a lado. Dá para anotar só com o teclado e arrastar o arquivo da fatura. | 5 |
 
 ## Regras que dão trabalho
 
@@ -124,7 +126,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 - [x] **Extra:** compras de cada fatura, gasto dividido, categorias próprias, comparação de meses e entradas
 - [ ] **Etapa 3:** automação do iPhone
 - [ ] **Etapa 4:** avisos de vencimento e de limite
-- [ ] **Etapa 5:** versão para computador, com a tela larga bem aproveitada
+- [x] **Etapa 5:** versão para computador
 - [ ] Publicação do app e da demonstração
 
 O detalhe de cada etapa está nas [issues](https://github.com/LucasFreitass/gastei/issues).
