@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, FunctionsFetchError } from '@supabase/supabase-js'
 import { emDemonstracao } from './atual.ts'
 import type { Estado, Nuvem } from './sincronizar.ts'
 
@@ -52,14 +52,39 @@ export const envioDoAtalho = { endereco: `${endereco}/rest/v1/rpc/anotar`, apike
 /** Cria a chave da automação. A anterior, se existir, para de valer. */
 export const criarChave = () => pedir<string>('criar_chave')
 
-async function pedir<T>(funcao: string, dados?: object): Promise<T> {
-  const { data: conta } = await exigirCliente().auth.getSession()
-  if (!conta.session) throw navigator.onLine ? semConta() : semRede()
+/** A chave pública que o navegador pede para aceitar os avisos deste servidor. */
+export const chaveDosAvisos = () => pedirAvisos<string>({ acao: 'chave' })
 
-  const { data, error, status } = await exigirCliente().rpc(funcao, dados)
+/** Envia um aviso de teste. Responde se ele foi entregue. */
+export const testarAviso = (endereco: string) => pedirAvisos<boolean>({ acao: 'testar', endereco })
+
+export const guardarAparelho = (aparelho: {
+  p_endereco: string
+  p_p256dh: string
+  p_auth: string
+}) => pedir<void>('guardar_aparelho', aparelho)
+
+export const esquecerAparelho = (endereco: string) =>
+  pedir<void>('esquecer_aparelho', { p_endereco: endereco })
+
+async function exigirConta() {
+  const { data } = await exigirCliente().auth.getSession()
+  if (!data.session) throw navigator.onLine ? semConta() : semRede()
+  return exigirCliente()
+}
+
+async function pedir<T>(funcao: string, dados?: object): Promise<T> {
+  const { data, error, status } = await (await exigirConta()).rpc(funcao, dados)
   if (!error) return data as T
   if (status === 0) throw semRede()
   throw status === 401 ? semConta() : semResposta()
+}
+
+/** A função que envia os avisos. As outras chamadas vão direto para o banco. */
+async function pedirAvisos<T>(dados: object): Promise<T> {
+  const { data, error } = await (await exigirConta()).functions.invoke('avisos', { body: dados })
+  if (!error) return data as T
+  throw error instanceof FunctionsFetchError ? semRede() : semResposta()
 }
 
 export const nuvem: Nuvem = {

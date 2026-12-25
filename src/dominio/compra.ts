@@ -1,7 +1,8 @@
+import { type Aprendidas, categorizar } from './categorias.ts'
 import { diaDeHoje } from './datas.ts'
 import { lerValor, MAXIMO } from './dinheiro.ts'
 import { emTitulo } from './nomes.ts'
-import type { Centavos, Data, Recebido } from './tipos.ts'
+import type { Centavos, Data, Gasto, Recebido } from './tipos.ts'
 
 const VALOR = String.raw`R\$ ?([\d.]*\d,\d{2})`
 
@@ -41,6 +42,23 @@ export function lerCompra({ texto, recebidoEm }: Recebido): Compra | null {
     }
   }
   return null
+}
+
+/** O gasto que o texto vira, com o mesmo id: anotar duas vezes dá um gasto só. */
+export function gastoDoRecebido(recebido: Recebido, aprendidas: Aprendidas): Gasto | null {
+  const compra = lerCompra(recebido)
+  return (
+    compra && {
+      ...compra,
+      id: recebido.id,
+      categoria: categorizar(compra.loja, aprendidas),
+      origem: 'automacao',
+      meio: 'cartao',
+      parcela: null,
+      fatura: null,
+      divisao: null,
+    }
+  )
 }
 
 const arrumar = (loja: string) =>

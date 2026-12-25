@@ -10,6 +10,7 @@ dados-pessoais/
 node_modules/
 dist/
 dist-teste/
+dist-funcao/
 coverage/
 *.tsbuildinfo
 

@@ -115,6 +115,15 @@ export interface Ajustes {
    * existe por estar aqui.
    */
   nomes: Record<Categoria, string>
+  /** Os tipos de aviso que a pessoa quer receber. */
+  avisos: { vencimento: boolean; limite: boolean }
+}
+
+/** O que vale até a pessoa escolher. */
+export const SEM_AJUSTES: Ajustes = {
+  limiteDiaADia: null,
+  nomes: {},
+  avisos: { vencimento: true, limite: true },
 }
 
 /** O texto de uma compra que a automação do iPhone entregou. */

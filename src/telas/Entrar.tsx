@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { Campo, Erro } from '../componentes/Campos.tsx'
 import { banco } from '../dados/atual.ts'
+import { desligarAvisos } from '../dados/avisos.ts'
 import { esvaziar, UNICA } from '../dados/banco.ts'
 import { enviarAgora } from '../dados/envio.ts'
 import { entrar, temNuvem } from '../dados/nuvem.ts'
@@ -19,9 +20,12 @@ export function FormularioDeEntrada({ aoEntrar }: { aoEntrar?: () => void }) {
       const pessoa = await entrar(email.trim(), senha)
       const anterior = await banco.sessao.get(UNICA)
       // A cópia local é de uma pessoa só. Quem volta à própria conta mantém a fila.
-      if (anterior?.pessoa !== pessoa) await esvaziar(banco)
-      const ultimaSincronia = anterior?.pessoa === pessoa ? anterior.ultimaSincronia : null
-      await banco.sessao.put({ pessoa, email: email.trim(), ultimaSincronia }, UNICA)
+      if (anterior?.pessoa !== pessoa) {
+        if (anterior) await desligarAvisos()
+        await esvaziar(banco)
+      }
+      const daMesma = anterior?.pessoa === pessoa ? anterior : { ultimaSincronia: null }
+      await banco.sessao.put({ ...daMesma, pessoa, email: email.trim() }, UNICA)
       // Pede ao navegador para não apagar a cópia local por falta de espaço.
       await navigator.storage?.persist?.()
       void enviarAgora()

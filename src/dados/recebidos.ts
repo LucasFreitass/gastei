@@ -1,5 +1,5 @@
-import { aprender, categorizar } from '../dominio/categorias.ts'
-import { lerCompra } from '../dominio/compra.ts'
+import { aprender } from '../dominio/categorias.ts'
+import { gastoDoRecebido } from '../dominio/compra.ts'
 import type { Gasto, Recebido } from '../dominio/tipos.ts'
 import { type Banco, type Mudanca, mudar } from './banco.ts'
 
@@ -10,8 +10,8 @@ export const trocarPorGasto = ({ id }: Recebido, dados: Gasto): Mudanca[] => [
 ]
 
 /**
- * Anota as compras que dá para ler com certeza. O gasto usa o id do texto: se
- * dois aparelhos fizerem isso ao mesmo tempo, o resultado é um gasto só.
+ * Anota as compras que dá para ler com certeza. Se dois aparelhos fizerem isso
+ * ao mesmo tempo, o resultado é um gasto só.
  */
 export async function anotarRecebidos(banco: Banco): Promise<void> {
   const recebidos = await banco.recebidos.toArray()
@@ -19,18 +19,8 @@ export async function anotarRecebidos(banco: Banco): Promise<void> {
 
   const aprendidas = aprender(await banco.gastos.toArray())
   const mudancas = recebidos.flatMap((recebido) => {
-    const compra = lerCompra(recebido)
-    if (!compra) return []
-    return trocarPorGasto(recebido, {
-      ...compra,
-      id: recebido.id,
-      categoria: categorizar(compra.loja, aprendidas),
-      origem: 'automacao',
-      meio: 'cartao',
-      parcela: null,
-      fatura: null,
-      divisao: null,
-    })
+    const gasto = gastoDoRecebido(recebido, aprendidas)
+    return gasto ? trocarPorGasto(recebido, gasto) : []
   })
   if (mudancas.length > 0) await mudar(banco, ...mudancas)
 }

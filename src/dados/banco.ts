@@ -24,6 +24,8 @@ export interface Sessao {
   pessoa: string
   email: string
   ultimaSincronia: number | null
+  /** Para onde vão os avisos deste aparelho. Só existe com eles ligados. */
+  aparelho?: string
 }
 
 /** Cópia local dos dados e a fila do que ainda não chegou à nuvem. */

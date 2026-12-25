@@ -8,7 +8,7 @@ An app that tells me, halfway through the month, how much I have already spent a
 
 <img src="docs/assets/app.png" alt="Month screen in light and dark mode: total spent, everyday spending against the limit, and the month's bills with a Paid button">
 
-> **Work in progress.** Bills, manual expenses and card statement import already work, online or offline. The iPhone automation is being tested. See the [status](#status).
+> **Work in progress.** Bills, manual expenses and card statement import already work, online or offline. The iPhone automation and the alerts are being tested. See the [status](#status).
 
 ## The problem
 
@@ -32,7 +32,7 @@ Gastei starts from two ideas:
 | Categories | The app picks one from the store name and learns from your corrections. You can add your own. | Extra |
 | Month comparison | One chart shows whether the month is above or below average. | Extra |
 | [iPhone automation](docs/automacao.md) | A card purchase is recorded right away, with the app closed. Anything it cannot read waits for your review. | 3 |
-| Alerts | Due date reminders, and warnings at 80% and 100% of the limit. | 4 |
+| Alerts | One notification the day before and on the due date, and another at 80% and 100% of the limit, with the app closed. | 4 |
 | Desktop version | The same address adapts to a wide screen on its own. | 5 |
 
 ## The tricky part
@@ -57,9 +57,13 @@ flowchart LR
   end
   Statement[Excel, CSV or PDF] --> UI
   Copy <-- change queue --> PG
+  PG -- every morning and on each purchase --> Alerts[Alerts function]
+  Alerts -- encrypted notification --> UI
 ```
 
 Every change is written to the device first and added to a queue. Once online, the queue goes to Postgres in a single request, which can be repeated without duplicating anything.
+
+Alerts come from a function on the server that uses the same rules as the screens.
 
 | Folder | Contents |
 |---|---|
@@ -67,6 +71,7 @@ Every change is written to the device first and added to a queue. Once online, t
 | `src/fatura` | Statement file readers |
 | `src/dados` | Local copy, outgoing queue and cloud client |
 | `src/telas` and `src/componentes` | React interface |
+| `src/servidor` | Function that decides, encrypts and delivers the alerts |
 | `supabase/migrations` | Tables, permissions and the sync function |
 | `tests` and `e2e` | Tests for the rules, the database and the whole app |
 
@@ -108,6 +113,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 ```
 
 4. Publish to Cloudflare with `npm run build` and `npx wrangler deploy`, or connect the repository to a Worker to publish on every push to `main`.
+5. For alerts, run `npm run funcao`. In the Supabase dashboard, create a function named `avisos`, paste the contents of `dist-funcao/avisos.js` into it and turn off JWT verification, since the function checks its callers itself. The sending keys are created on first use.
 
 ## Status
 

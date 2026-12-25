@@ -34,6 +34,12 @@ export function diasNoMes(mes: Mes): number {
   return new Date(Date.UTC(ano, numero, 0)).getUTCDate()
 }
 
+export function diaSeguinte(data: Data): Data {
+  const dia = new Date(`${data}T00:00:00Z`)
+  dia.setUTCDate(dia.getUTCDate() + 1)
+  return dia.toISOString().slice(0, 10)
+}
+
 /** O dia no mês. Dia 31 em um mês mais curto vira o último dia. */
 export function dataNoMes(mes: Mes, dia: number): Data {
   return `${mes}-${doisDigitos(Math.min(dia, diasNoMes(mes)))}`

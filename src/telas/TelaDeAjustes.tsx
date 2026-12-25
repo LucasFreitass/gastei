@@ -1,10 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { type FormEvent, useState } from 'react'
 import { Link, useLocation } from 'wouter'
+import { Avisos } from '../componentes/Avisos.tsx'
 import { Campo, CampoDeValor } from '../componentes/Campos.tsx'
 import { Confirmar } from '../componentes/Folha.tsx'
 import { apagarCategoria, lerAjustes } from '../dados/ajustes.ts'
 import { banco, emDemonstracao } from '../dados/atual.ts'
+import { desligarAvisos } from '../dados/avisos.ts'
 import { esvaziar, mudar, UNICA } from '../dados/banco.ts'
 import { sair } from '../dados/nuvem.ts'
 import {
@@ -33,6 +35,7 @@ export function TelaDeAjustes() {
       <Formulario ajustes={lido.ajustes} />
       {!emDemonstracao && lido.sessao && (
         <>
+          <Avisos ajustes={lido.ajustes} aparelho={lido.sessao.aparelho} />
           <section>
             <h2>Automação do iPhone</h2>
             <p className="apoio">Anota a compra no cartão na hora, com o app fechado.</p>
@@ -66,6 +69,7 @@ function Formulario({ ajustes }: { ajustes: Ajustes }) {
       tabela: 'ajustes',
       acao: 'gravar',
       dados: {
+        ...ajustes,
         limiteDiaADia: limite || null,
         nomes: nova.trim() ? incluirCategoria(escritos, nova).nomes : escritos,
       },
@@ -148,6 +152,7 @@ function Conta({ email }: { email: string }) {
   const [saindo, setSaindo] = useState(false)
 
   async function confirmar() {
+    await desligarAvisos()
     await sair()
     await esvaziar(banco)
   }

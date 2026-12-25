@@ -1,11 +1,12 @@
 import { incluirCategoria } from '../dominio/categorias.ts'
-import type { Ajustes, Categoria } from '../dominio/tipos.ts'
+import { type Ajustes, type Categoria, SEM_AJUSTES } from '../dominio/tipos.ts'
 import { type Banco, type Mudanca, mudar, UNICA } from './banco.ts'
 
-export const SEM_AJUSTES: Ajustes = { limiteDiaADia: null, nomes: {} }
-
-export const lerAjustes = async (banco: Banco): Promise<Ajustes> =>
-  (await banco.ajustes.get(UNICA)) ?? SEM_AJUSTES
+/** O que uma versão antiga do app não gravou fica com o valor padrão. */
+export const lerAjustes = async (banco: Banco): Promise<Ajustes> => ({
+  ...SEM_AJUSTES,
+  ...(await banco.ajustes.get(UNICA)),
+})
 
 /** Cria a categoria, ou devolve a que já tem esse nome. */
 export async function criarCategoria(banco: Banco, nome: string): Promise<Categoria> {

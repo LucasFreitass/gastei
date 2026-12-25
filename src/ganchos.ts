@@ -1,13 +1,21 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { lerAjustes, SEM_AJUSTES } from './dados/ajustes.ts'
+import { lerAjustes } from './dados/ajustes.ts'
 import { banco } from './dados/atual.ts'
+import { renovarAvisos } from './dados/avisos.ts'
 import { enviarAgora, lerEnvio, ouvirEnvio } from './dados/envio.ts'
 import { listarCategorias } from './dominio/categorias.ts'
 import { contasDoMes } from './dominio/contas.ts'
 import { diaDeHoje, somarMeses } from './dominio/datas.ts'
 import { resumirMes } from './dominio/mes.ts'
-import type { Ajustes, Categoria, Data, Mes, Recebido } from './dominio/tipos.ts'
+import {
+  type Ajustes,
+  type Categoria,
+  type Data,
+  type Mes,
+  type Recebido,
+  SEM_AJUSTES,
+} from './dominio/tipos.ts'
 
 /** Executa quando a pessoa volta ao app. No iPhone, ele pode ficar dias aberto. */
 function aoVoltar(acao: () => void) {
@@ -73,6 +81,8 @@ export function useSincronia(ligada: boolean) {
     if (!ligada) return
     const enviar = () => void enviarAgora()
     enviar()
+    // Se falhar, tenta de novo na próxima vez que o app abrir.
+    renovarAvisos().catch(() => {})
     window.addEventListener('online', enviar)
     const parar = aoVoltar(enviar)
     return () => {
