@@ -62,6 +62,26 @@ test('o mês mostra total, contas e gastos lado a lado, e se ajusta à janela', 
   await expect(gastos).toBeVisible()
 })
 
+test('só a lista de gastos rola, com a busca e o total sempre à vista', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 760 })
+  await page.goto('/?demo')
+  const lista = page.locator('.rolavel')
+  const ultimo = page.locator('.rolavel li').last()
+  await expect(ultimo).not.toBeInViewport()
+  const alturas = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight])
+  expect(alturas[0]).toBe(alturas[1])
+
+  await lista.hover()
+  await page.mouse.wheel(0, 5000)
+  await expect(ultimo).toBeInViewport({ ratio: 0.95 })
+  await expect(total(page)).toBeInViewport()
+  await expect(page.getByLabel('Buscar loja ou categoria')).toBeInViewport()
+
+  // Trocar o agrupamento volta ao começo da lista.
+  await page.getByRole('radio', { name: 'Por dia' }).check()
+  expect(await lista.evaluate((e) => e.scrollTop)).toBe(0)
+})
+
 test('anota um gasto só com o teclado', async ({ page }) => {
   await entrar(page, emailDe())
   const abrir = page.getByRole('button', { name: 'Anotar gasto' })

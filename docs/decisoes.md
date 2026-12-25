@@ -213,6 +213,7 @@ Em um computador, o mês mostra o total, as contas e os gastos lado a lado. É o
 - A medida é 60rem. Um celular deitado não chega lá e continua com uma coluna.
 - Os blocos que formam as colunas somem no celular com `display: contents`. A mudança foi conferida comparando imagens das telas antes e depois, sem nenhuma diferença.
 - A lista de gastos não tem tela própria na tela larga, porque já está ao lado do total. Um link antigo para ela abre o mês.
+- Só a lista de gastos rola, com a busca e os filtros fixos em cima. Um mês com muitas compras não empurra o total nem as contas para fora da tela.
 
 **Teclado e mouse:** ao abrir um formulário, o cursor já está no primeiro campo e, ao fechar, o foco volta para o botão. No celular o cursor não entra sozinho, porque o teclado cobriria a folha.
 
