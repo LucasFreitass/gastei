@@ -1,4 +1,5 @@
 import { somar } from './dinheiro.ts'
+import { minhaParte } from './divisao.ts'
 import type { Centavos, ContaDoMes, Gasto, Mes } from './tipos.ts'
 
 export type Aviso = 'tranquilo' | 'atencao' | 'estourou'
@@ -28,7 +29,8 @@ const ehPrevisto = (gasto: Gasto) => gasto.parcela !== null || gasto.categoria =
  *
  * As contas fixas contam desde o dia 1, mesmo antes de pagas, porque esse
  * dinheiro já está comprometido. A fatura do cartão aparece no que falta pagar,
- * mas não no total: as compras dela já contaram, cada uma no seu dia.
+ * mas não no total: as compras dela já contaram, cada uma no seu dia. De um
+ * gasto dividido, só entra a minha parte.
  */
 export function resumirMes({ mes, contas, gastos, limiteDiaADia }: Entrada): ResumoDoMes {
   const fixas = contas.filter((conta) => conta.tipo === 'fixa')
@@ -38,8 +40,8 @@ export function resumirMes({ mes, contas, gastos, limiteDiaADia }: Entrada): Res
     gastosDoMes.filter((gasto) => ehPrevisto(gasto) === previsto),
   )
 
-  const fixo = somar([...fixas, ...previstos])
-  const diaADia = somar(avulsos)
+  const fixo = somar(fixas) + somar(previstos, minhaParte)
+  const diaADia = somar(avulsos, minhaParte)
 
   return {
     fixo,

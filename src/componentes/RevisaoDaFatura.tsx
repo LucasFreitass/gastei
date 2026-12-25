@@ -5,9 +5,10 @@ import { banco } from '../dados/atual.ts'
 import { importar } from '../dados/importar.ts'
 import { aprender, categorizar } from '../dominio/categorias.ts'
 import { conciliar, datarParcelas } from '../dominio/conciliacao.ts'
-import { contasDoMes, mesQueFecha } from '../dominio/contas.ts'
+import { contasDoMes, faturaDe, mesQueFecha } from '../dominio/contas.ts'
 import { diaEMes, mesDe, nomeDoMes } from '../dominio/datas.ts'
 import { formatar, somar } from '../dominio/dinheiro.ts'
+import { herdarDivisao, valorInteiro } from '../dominio/divisao.ts'
 import { agrupar } from '../dominio/grupos.ts'
 import {
   CATEGORIAS,
@@ -46,12 +47,14 @@ export function RevisaoDaFatura({ fatura, aoTrocar }: Props) {
   ) : null
 }
 
-const comoGasto = (linha: LinhaDaFatura, categoria: Categoria): Gasto => ({
+const comoGasto = (linha: LinhaDaFatura, categoria: Categoria, gastos: Gasto[]): Gasto => ({
   ...linha,
   id: crypto.randomUUID(),
   categoria,
   origem: 'importacao',
   meio: 'cartao',
+  fatura: null,
+  divisao: herdarDivisao(linha, gastos),
 })
 
 /** A conta que vence mais perto da fatura, com folga para fim de semana. */
@@ -75,24 +78,30 @@ function Conferencia({ fatura, mes, gastos, faturas, aoTrocar }: PropsConferenci
   const [apagar, setApagar] = useState<ReadonlySet<string>>(new Set())
   const [conta, setConta] = useState(() => contaDaFatura(faturas, fatura.vencimento)?.id ?? NENHUMA)
 
+  const escolhida = useMemo(() => faturas.find(({ id }) => id === conta) ?? null, [faturas, conta])
+
   const { novos, casados, semPar } = useMemo(() => {
     const linhas = mes ? datarParcelas(fatura.linhas, mes) : fatura.linhas
-    const { novas, ...resto } = conciliar(linhas, gastos)
+    const { novas, ...resto } = conciliar(linhas, gastos, escolhida && faturaDe(escolhida))
     const aprendidas = aprender(gastos)
-    const novos = novas.map((linha) => comoGasto(linha, categorizar(linha.loja, aprendidas)))
+    const novos = novas.map((linha) =>
+      comoGasto(linha, categorizar(linha.loja, aprendidas), gastos),
+    )
     return { novos, ...resto }
-  }, [fatura, mes, gastos])
-  const lojas = agrupar(novos, 'loja')
+  }, [fatura, mes, gastos, escolhida])
+  const lojas = agrupar(novos, 'loja', valorInteiro)
 
   async function gravar() {
     await importar(banco, {
       novos: lojas.flatMap(({ chave, gastos: daLoja }) =>
         daLoja.map((gasto) => ({ ...gasto, categoria: categorias.get(chave) ?? gasto.categoria })),
       ),
+      casados: casados.map(({ gasto }) => gasto),
       apagar: semPar.filter(({ id }) => apagar.has(id)),
-      conta: faturas.find(({ id }) => id === conta) ?? null,
+      conta: escolhida,
       total: fatura.total,
     })
+    if (escolhida) return irPara(`/${mes}/fatura/${escolhida.id}`)
     const ultima = fatura.linhas
       .map(({ data }) => mesDe(data))
       .sort()
@@ -140,7 +149,7 @@ function Conferencia({ fatura, mes, gastos, faturas, aoTrocar }: PropsConferenci
 
       {faturas.length > 0 && (
         <Escolha
-          rotulo="Atualizar o valor de qual conta?"
+          rotulo="De qual conta é esta fatura?"
           nome="conta"
           opcoes={[
             ...faturas.map(({ id, nome }) => ({ valor: id, texto: nome })),
@@ -155,7 +164,7 @@ function Conferencia({ fatura, mes, gastos, faturas, aoTrocar }: PropsConferenci
         <section>
           <h2>Para conferir</h2>
           <p className="apoio">
-            Você anotou no cartão, mas não está nesta fatura. Se foi engano, marque para apagar.
+            Está anotado no cartão, mas não veio neste arquivo. Se foi engano, marque para apagar.
           </p>
           <ul className="lista">
             {semPar.map(({ id, loja, data, valor }) => (

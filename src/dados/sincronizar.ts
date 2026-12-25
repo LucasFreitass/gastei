@@ -1,4 +1,12 @@
-import type { Ajustes, Chave, Conta, Gasto, Recebido, Registro } from '../dominio/tipos.ts'
+import type {
+  Ajustes,
+  Chave,
+  Conta,
+  Gasto,
+  MesAntigo,
+  Recebido,
+  Registro,
+} from '../dominio/tipos.ts'
 import { aplicar, type Banco, type Mudanca, UNICA } from './banco.ts'
 import { anotarRecebidos } from './recebidos.ts'
 
@@ -9,6 +17,7 @@ export interface Estado {
   ajustes: Ajustes | null
   recebidos: Recebido[]
   chave: Chave | null
+  historico: MesAntigo[]
 }
 
 export interface Nuvem {
@@ -29,13 +38,14 @@ export async function sincronizar(nuvem: Nuvem, banco: Banco): Promise<void> {
 
   await banco.transaction('rw', banco.tables, async () => {
     await banco.pendencias.bulkDelete(enviadas.map(({ ordem }) => ordem as number))
-    const { contas, registros, gastos, ajustes, recebidos, chave } = banco
-    const copias = [contas, registros, gastos, ajustes, recebidos, chave]
+    const { contas, registros, gastos, ajustes, recebidos, chave, historico } = banco
+    const copias = [contas, registros, gastos, ajustes, recebidos, chave, historico]
     await Promise.all(copias.map((tabela) => tabela.clear()))
     await contas.bulkPut(estado.contas)
     await registros.bulkPut(estado.registros)
     await gastos.bulkPut(estado.gastos)
     await recebidos.bulkPut(estado.recebidos)
+    await historico.bulkPut(estado.historico)
     if (estado.ajustes) await ajustes.put(estado.ajustes, UNICA)
     if (estado.chave) await chave.put(estado.chave, UNICA)
 

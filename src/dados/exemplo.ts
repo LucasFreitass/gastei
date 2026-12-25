@@ -1,4 +1,5 @@
 import { dataNoMes, mesDe, somarMeses } from '../dominio/datas.ts'
+import { somar } from '../dominio/dinheiro.ts'
 import type { Categoria, Conta, Data, Gasto, Meio, Mes, Registro } from '../dominio/tipos.ts'
 import { type Banco, esvaziar, UNICA } from './banco.ts'
 
@@ -15,6 +16,7 @@ const CONTAS: [nome: string, valor: number, dia: number][] = [
 const GASTOS: [dia: number, loja: string, valor: number, categoria: Categoria, meio: Meio][] = [
   [1, 'Supermercado Central', 21430, 'Mercado', 'cartao'],
   [2, 'Padaria Aurora', 1690, 'Comida fora', 'cartao'],
+  [3, 'Loja de Presentes', 18000, 'Compras', 'cartao'],
   [4, 'Farmácia Vida', 4390, 'Saúde', 'cartao'],
   [6, 'Cinema Lumière', 5200, 'Lazer', 'cartao'],
   [9, 'Supermercado Central', 28740, 'Mercado', 'cartao'],
@@ -26,6 +28,11 @@ const GASTOS: [dia: number, loja: string, valor: number, categoria: Categoria, m
   [24, 'Posto Horizonte', 14000, 'Carro e combustível', 'cartao'],
   [27, 'Livraria Página', 7990, 'Compras', 'pix'],
 ]
+
+/** Totais dos dez meses anteriores ao começo da demonstração. */
+const ANTIGOS = [341250, 328790, 365520, 390140, 354000, 332275, 371830, 410560, 359820, 347610]
+
+const PARCELA = 28990
 
 export async function comecarExemplo(banco: Banco, hoje: Data): Promise<void> {
   const mes = mesDe(hoje)
@@ -43,11 +50,13 @@ export async function comecarExemplo(banco: Banco, hoje: Data): Promise<void> {
       parcelas: null,
     }),
   )
+  const noCartao = GASTOS.filter(([, , , , meio]) => meio === 'cartao')
+  const cartao = crypto.randomUUID()
   contas.push({
-    id: crypto.randomUUID(),
+    id: cartao,
     nome: 'Fatura do cartão',
     tipo: 'fatura',
-    valor: 118640,
+    valor: noCartao.reduce((soma, [, , valor]) => soma + valor, PARCELA),
     dia: 7,
     desde: anterior,
     ate: null,
@@ -68,6 +77,8 @@ export async function comecarExemplo(banco: Banco, hoje: Data): Promise<void> {
       ),
   )
 
+  // As compras de um mês vêm na fatura que vence no começo do mês seguinte.
+  const faturaDe = (m: Mes) => ({ conta: cartao, mes: somarMeses(m, 1) })
   const gastosDe = (m: Mes, numeroDaParcela: number): Gasto[] => [
     ...GASTOS.map(
       ([dia, loja, valor, categoria, meio]): Gasto => ({
@@ -79,26 +90,42 @@ export async function comecarExemplo(banco: Banco, hoje: Data): Promise<void> {
         meio,
         origem: meio === 'cartao' ? 'automacao' : 'manual',
         parcela: null,
+        fatura: meio === 'cartao' ? faturaDe(m) : null,
+        divisao:
+          loja === 'Loja de Presentes'
+            ? { minhaParte: valor / 2, com: 'Bia', devolvida: m === anterior }
+            : null,
       }),
     ),
     {
       id: crypto.randomUUID(),
       data: dataNoMes(m, 1),
       loja: 'Notebook',
-      valor: 28990,
+      valor: PARCELA,
       categoria: 'Compras',
       meio: 'cartao',
       origem: 'importacao',
       parcela: { numero: numeroDaParcela, total: 10 },
+      fatura: faturaDe(m),
+      divisao: null,
     },
   ]
   const gastos = [...gastosDe(anterior, 3), ...gastosDe(mes, 4)].filter(({ data }) => data <= hoje)
+  // A fatura deste mês ainda está aberta: vale o que já entrou nela.
+  registros.push({
+    ...faturaDe(mes),
+    valor: somar(gastos.filter(({ fatura }) => fatura?.mes === faturaDe(mes).mes)),
+    pagaEm: null,
+  })
 
   await esvaziar(banco)
   await banco.transaction('rw', banco.tables, async () => {
     await banco.contas.bulkAdd(contas)
     await banco.registros.bulkAdd(registros)
     await banco.gastos.bulkAdd(gastos)
+    await banco.historico.bulkAdd(
+      ANTIGOS.map((total, i) => ({ mes: somarMeses(anterior, i - ANTIGOS.length), total })),
+    )
     await banco.ajustes.add({ limiteDiaADia: 160000, nomes: {} }, UNICA)
   })
 }

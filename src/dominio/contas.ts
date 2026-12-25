@@ -1,5 +1,5 @@
 import { dataNoMes, mesDe, mesesEntre, somarMeses } from './datas.ts'
-import type { Conta, ContaDoMes, Data, Mes, Parcela, Registro } from './tipos.ts'
+import type { Conta, ContaDoMes, Data, FaturaDoGasto, Mes, Parcela, Registro } from './tipos.ts'
 
 const ULTIMO_DIA_DO_ACERTO = 15
 
@@ -15,6 +15,15 @@ export function mesQueFecha(vencimento: Data): Mes {
   const mes = mesDe(vencimento)
   return Number(vencimento.slice(8, 10)) <= ULTIMO_DIA_DO_ACERTO ? somarMeses(mes, -1) : mes
 }
+
+/** Como as compras apontam para a fatura em que vieram. */
+export const faturaDe = ({ id, vencimento }: ContaDoMes): FaturaDoGasto => ({
+  conta: id,
+  mes: mesDe(vencimento),
+})
+
+export const mesmaFatura = (a: FaturaDoGasto | null, b: FaturaDoGasto | null): boolean =>
+  a?.conta === b?.conta && a?.mes === b?.mes
 
 /** As contas de um mês, da que vence primeiro para a última. */
 export function contasDoMes(contas: Conta[], registros: Registro[], mes: Mes): ContaDoMes[] {

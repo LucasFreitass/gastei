@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { conciliar, datarParcelas } from '../src/dominio/conciliacao.ts'
+import { conciliar as conciliarCom, datarParcelas } from '../src/dominio/conciliacao.ts'
 import type { Gasto, LinhaDaFatura } from '../src/dominio/tipos.ts'
 import { gasto } from './fabrica.ts'
 
@@ -10,6 +10,8 @@ const linha = (dados: Partial<LinhaDaFatura> = {}): LinhaDaFatura => ({
   parcela: null,
   ...dados,
 })
+
+const conciliar = (fatura: LinhaDaFatura[], gastos: Gasto[]) => conciliarCom(fatura, gastos, null)
 
 test('não repete a compra que a automação já anotou', () => {
   const anotado = gasto()
@@ -103,5 +105,36 @@ describe('parcelas', () => {
 
   test('uma anotação sem parcela ainda casa com ela', () => {
     expect(conciliar([linha({ parcela: parcela(1) })], [gasto()]).novas).toEqual([])
+  })
+})
+
+describe('com a fatura escolhida', () => {
+  const desta = { conta: 'a', mes: '2027-02' }
+  const outra = { conta: 'b', mes: '2027-02' }
+
+  test('uma compra parecida em outro cartão é outra compra', () => {
+    const doOutro = gasto({ loja: 'LOJA 0077', fatura: outra })
+    const { casados, novas, semPar } = conciliarCom([linha()], [doOutro], desta)
+    expect(casados).toEqual([])
+    expect(novas).toHaveLength(1)
+    expect(semPar).toEqual([])
+  })
+
+  test('importar na conta certa depois da errada não duplica', () => {
+    const naErrada = gasto({ loja: 'LOJA 0042', origem: 'importacao', fatura: outra })
+    const { casados, novas } = conciliarCom([linha()], [naErrada], desta)
+    expect(casados.map((par) => par.gasto)).toEqual([naErrada])
+    expect(novas).toEqual([])
+  })
+
+  test('entre um gasto solto e um de outra fatura, casa com o solto', () => {
+    const solto = gasto({ data: '2027-01-12' })
+    const deOutra = gasto({ loja: 'LOJA 0042', fatura: outra })
+    expect(conciliarCom([linha()], [deOutra, solto], desta).casados[0]?.gasto).toBe(solto)
+  })
+
+  test('o que estava nela e sumiu do arquivo vai para conferir', () => {
+    const cancelada = gasto({ valor: 7700, origem: 'importacao', fatura: desta })
+    expect(conciliarCom([linha()], [cancelada], desta).semPar).toEqual([cancelada])
   })
 })

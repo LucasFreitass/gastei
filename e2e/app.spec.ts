@@ -222,6 +222,8 @@ test('importa o Excel sem repetir o que já foi anotado', async ({ page }) => {
   await page.getByLabel('Categoria de Praca 2').selectOption('Lazer')
   await page.getByRole('button', { name: 'Importar 6 compras' }).click()
 
+  await expect(page.getByRole('heading', { name: 'Cartão em janeiro' })).toBeVisible()
+  await expect(page.getByText('7 compras')).toBeVisible()
   // 505,80 da fatura. O pagamento de 400,00 quitou a anterior e não é gasto.
   await expect(total(page)).toHaveText(/505,80/)
   await expect(page.getByText('16/10')).toBeHidden()
@@ -231,12 +233,70 @@ test('importa o Excel sem repetir o que já foi anotado', async ({ page }) => {
   await page.getByRole('link', { name: 'Voltar' }).click()
   await expect(page.getByText('Falta R$ 505,80')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Importar fatura' }).click()
+  await page.getByRole('link', { name: /^Cartão.*Ver compras/ }).click()
+  await page.getByRole('link', { name: 'Importar de novo' }).click()
   await escolherArquivo(page, 'fatura.xlsx', planilha)
   await expect(page.getByText('7 de 7')).toBeVisible()
   await expect(page.getByText('Todas as compras desta fatura já estão anotadas.')).toBeVisible()
   await page.getByRole('button', { name: 'Concluir' }).click()
   await expect(total(page)).toHaveText(/505,80/)
+})
+
+test('gasto dividido: a fatura mostra tudo, o mês só a minha parte', async ({ page }) => {
+  await entrar(page, emailDe())
+  await page.getByRole('button', { name: 'Anotar gasto' }).click()
+  await page.getByLabel('Valor').fill('200,01')
+  await page.getByLabel('Onde foi').fill('Presente')
+  await page.getByRole('checkbox', { name: 'Dividir com alguém' }).check()
+  await expect(page.getByLabel('Minha parte')).toHaveValue(/100,01/)
+  await page.getByLabel('Com quem').fill('Bia')
+  await page.getByRole('button', { name: 'Salvar gasto' }).click()
+
+  await expect(total(page)).toHaveText(/100,01/)
+  const devolver = page.getByRole('region', { name: 'Vão me devolver' })
+  await expect(devolver).toContainText('Bia · 14/01')
+  await expect(devolver.locator('header')).toContainText('100,00')
+  await devolver.getByRole('button', { name: 'Recebi Presente' }).click()
+  await expect(devolver.locator('header')).toContainText('Tudo devolvido')
+  // Um toque errado se desfaz ali mesmo.
+  await devolver.getByRole('button', { name: 'Recebi Presente' }).click()
+  await expect(devolver.locator('header')).toContainText('100,00')
+
+  await page.getByRole('link', { name: 'Ver onde gastei' }).click()
+  await expect(page.getByText(/minha parte de R\$\s200,01/)).toBeVisible()
+  await page.getByRole('button', { name: /^Presente/ }).click()
+  await page.getByLabel('Minha parte').fill('300,00')
+  await page.getByRole('button', { name: 'Salvar gasto' }).click()
+  await expect(page.getByRole('alert')).toContainText('não pode ser maior')
+  await page.getByRole('checkbox', { name: 'Dividir com alguém' }).uncheck()
+  await page.getByRole('button', { name: 'Salvar gasto' }).click()
+  await expect(total(page)).toHaveText(/200,01/)
+})
+
+test('a fatura e a comparação de meses na demonstração', async ({ page }) => {
+  await page.goto('/?demo')
+  await page.getByRole('link', { name: /^Fatura do cartão/ }).click()
+  await expect(page.getByText('Minha parte', { exact: true })).toBeVisible()
+  await expect(page.getByText(/minha parte: R\$\s90,00/)).toBeVisible()
+  await expect(page.getByText(/É normal|Faltam/)).toBeHidden()
+  await page.getByRole('link', { name: 'Voltar' }).click()
+
+  await page.getByRole('link', { name: 'Comparar meses' }).click()
+  await expect(page.getByRole('heading', { name: 'Até agora, em janeiro' })).toBeVisible()
+  await expect(page.locator('.area button')).toHaveCount(12)
+  await page.getByRole('button', { name: /^setembro de 2026/ }).click()
+  await expect(page.getByRole('heading', { name: 'Gastei em setembro de 2026' })).toBeVisible()
+  await expect(total(page)).toHaveText(/4\.105,60/)
+  await expect(page.getByText(/acima da média\.$/)).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Ver onde gastei/ })).toBeHidden()
+  await page.getByRole('button', { name: /^dezembro de 2026/ }).click()
+  await page.getByRole('link', { name: 'Ver onde gastei em dezembro de 2026' }).click()
+  await expect(page.getByRole('heading', { name: /^Onde gastei em dezembro/ })).toBeVisible()
+
+  // Um mês anterior ao app mostra o total guardado, e não zero.
+  await page.goto('/?demo#/2026-09')
+  await expect(total(page)).toHaveText(/4\.105,60/)
+  await expect(page.getByRole('heading', { name: 'Contas do mês' })).toBeHidden()
 })
 
 test('importa os dois formatos de PDF e explica um arquivo errado', async ({ page }) => {

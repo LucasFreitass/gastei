@@ -6,8 +6,10 @@ export function formatar(valor: Centavos): string {
   return formato.format(valor / 100)
 }
 
-export const somar = (itens: { valor: Centavos }[]): Centavos =>
-  itens.reduce((soma, { valor }) => soma + valor, 0)
+export const somar = <T extends { valor: Centavos }>(
+  itens: T[],
+  quanto: (item: T) => Centavos = ({ valor }) => valor,
+): Centavos => itens.reduce((soma, item) => soma + quanto(item), 0)
 
 /** Cabe com folga no inteiro do banco de dados. */
 export const MAXIMO: Centavos = 999_999_999

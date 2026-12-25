@@ -3,6 +3,7 @@ import { Link } from 'wouter'
 import { FolhaDaConta } from '../componentes/FolhaDaConta.tsx'
 import { FormularioDeConta } from '../componentes/FormularioDeConta.tsx'
 import { FormularioDeGasto } from '../componentes/FormularioDeGasto.tsx'
+import { ParaDevolver } from '../componentes/ParaDevolver.tsx'
 import { banco } from '../dados/atual.ts'
 import { desfazerPagamento, pagar } from '../dados/contas.ts'
 import { diaEHora, diaEMes, mesDe, nomeDoMes, parteDoMes, somarMeses } from '../dominio/datas.ts'
@@ -30,7 +31,7 @@ export function TelaDoMes({ mes }: { mes: Mes }) {
   const fechar = () => setAberta(null)
 
   if (!dados) return null
-  const { contas, resumo, limiteDiaADia } = dados
+  const { contas, resumo, limiteDiaADia, totalAntigo } = dados
   const esteMes = nomeDoMes(mes, hoje)
 
   return (
@@ -41,27 +42,34 @@ export function TelaDoMes({ mes }: { mes: Mes }) {
         <section aria-labelledby="titulo-total">
           <h1 id="titulo-total">Já gastei em {esteMes}</h1>
           <p className="total">
-            <mark>{formatar(resumo.total)}</mark>
+            <mark>{formatar(totalAntigo ?? resumo.total)}</mark>
           </p>
-          {resumo.limite !== null && (
+          {totalAntigo !== null && (
+            <p className="apoio">
+              Este mês é anterior ao app. Das anotações antigas, ficou só o total.
+            </p>
+          )}
+          {totalAntigo === null && resumo.limite !== null && (
             <p className="apoio">de {formatar(resumo.limite)} planejados para o mês</p>
           )}
-          <dl className="dupla">
-            <div>
-              <dt>Fixo e parcelas</dt>
-              <dd>{formatar(resumo.fixo)}</dd>
-            </div>
-            <div>
-              <dt>Dia a dia</dt>
-              <dd>{formatar(resumo.diaADia)}</dd>
-            </div>
-          </dl>
+          {totalAntigo === null && (
+            <dl className="dupla">
+              <div>
+                <dt>Fixo e parcelas</dt>
+                <dd>{formatar(resumo.fixo)}</dd>
+              </div>
+              <div>
+                <dt>Dia a dia</dt>
+                <dd>{formatar(resumo.diaADia)}</dd>
+              </div>
+            </dl>
+          )}
           <div className="linha">
             <Link href={`/${mes}/gastos`} className="atalho">
               Ver onde gastei
             </Link>
-            <Link href="/importar" className="atalho">
-              Importar fatura
+            <Link href={`/${mes}/comparar`} className="atalho">
+              Comparar meses
             </Link>
           </div>
         </section>
@@ -71,7 +79,7 @@ export function TelaDoMes({ mes }: { mes: Mes }) {
         )}
         {mesDe(hoje) === mes && <FaltaDoMesAnterior mes={mes} hoje={hoje} />}
 
-        {limiteDiaADia !== null && resumo.aviso !== null ? (
+        {totalAntigo !== null ? null : limiteDiaADia !== null && resumo.aviso !== null ? (
           <section className="cartao" data-aviso={resumo.aviso} aria-labelledby="titulo-ritmo">
             <h2 id="titulo-ritmo">{RECADO[resumo.aviso]}</h2>
             <Regua
@@ -90,33 +98,43 @@ export function TelaDoMes({ mes }: { mes: Mes }) {
           </section>
         )}
 
-        <section aria-labelledby="titulo-contas">
-          <header className="linha">
-            <h2 id="titulo-contas">Contas do mês</h2>
-            {contas.length > 0 && (
-              <strong>
-                {resumo.faltaPagar > 0 ? `Falta ${formatar(resumo.faltaPagar)}` : 'Tudo pago'}
-              </strong>
-            )}
-          </header>
-          <ul className="lista">
-            {contas.map((conta) => (
-              <LinhaDaConta
-                key={conta.id}
-                conta={conta}
-                hoje={hoje}
-                aoAbrir={() => setAberta({ folha: 'conta', conta })}
-              />
-            ))}
-          </ul>
-          <button
-            type="button"
-            className="discreto"
-            onClick={() => setAberta({ folha: 'nova-conta' })}
-          >
-            Adicionar conta
-          </button>
-        </section>
+        {(totalAntigo === null || contas.length > 0) && (
+          <section aria-labelledby="titulo-contas">
+            <header className="linha">
+              <h2 id="titulo-contas">Contas do mês</h2>
+              {contas.length > 0 && (
+                <strong>
+                  {resumo.faltaPagar > 0 ? `Falta ${formatar(resumo.faltaPagar)}` : 'Tudo pago'}
+                </strong>
+              )}
+            </header>
+            <ul className="lista">
+              {contas.map((conta) => (
+                <LinhaDaConta
+                  key={conta.id}
+                  conta={conta}
+                  mes={mes}
+                  hoje={hoje}
+                  aoAbrir={() => setAberta({ folha: 'conta', conta })}
+                />
+              ))}
+            </ul>
+            <div className="linha">
+              <button
+                type="button"
+                className="discreto"
+                onClick={() => setAberta({ folha: 'nova-conta' })}
+              >
+                Adicionar conta
+              </button>
+              <Link href="/importar" className="atalho">
+                Importar fatura
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {mesDe(hoje) === mes && <ParaDevolver />}
       </main>
 
       <div className="barra">
@@ -227,24 +245,33 @@ function prazo({ vencimento, pagaEm }: ContaDoMes, hoje: Data): string {
 
 interface PropsLinha {
   conta: ContaDoMes
+  mes: Mes
   hoje: Data
   aoAbrir: () => void
 }
 
-function LinhaDaConta({ conta, hoje, aoAbrir }: PropsLinha) {
-  const { nome, valor, pagaEm, parcela } = conta
+function LinhaDaConta({ conta, mes, hoje, aoAbrir }: PropsLinha) {
+  const { id, nome, tipo, valor, pagaEm, parcela } = conta
 
   const alternar = () => (pagaEm ? desfazerPagamento(banco, conta) : pagar(banco, conta, hoje))
 
   return (
     <li data-paga={pagaEm !== null} data-atrasada={!pagaEm && conta.vencimento < hoje}>
-      <button type="button" className="nome" onClick={aoAbrir}>
-        {nome}
-        <small>
-          {prazo(conta, hoje)}
-          {parcela && ` · ${parcela.numero} de ${parcela.total}`}
-        </small>
-      </button>
+      {tipo === 'fatura' ? (
+        <Link href={`/${mes}/fatura/${id}`} className="nome">
+          {nome}
+          <small>{prazo(conta, hoje)}</small>
+          <small className="sublinhado">Ver compras</small>
+        </Link>
+      ) : (
+        <button type="button" className="nome" onClick={aoAbrir}>
+          {nome}
+          <small>
+            {prazo(conta, hoje)}
+            {parcela && ` · ${parcela.numero} de ${parcela.total}`}
+          </small>
+        </button>
+      )}
       <span className="valor">{valor > 0 ? formatar(valor) : 'Sem valor'}</span>
       <button
         type="button"

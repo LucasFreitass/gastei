@@ -35,11 +35,12 @@ export function useNomeDaCategoria(): (categoria: Categoria) => string {
 /** Tudo o que se sabe de um mês, ou undefined enquanto o banco não responde. */
 export function useMes(mes: Mes) {
   return useLiveQuery(async () => {
-    const [contas, registros, gastos, ajustes] = await Promise.all([
+    const [contas, registros, gastos, ajustes, antigo] = await Promise.all([
       banco.contas.toArray(),
       banco.registros.where('mes').anyOf(mes, somarMeses(mes, 1)).toArray(),
       banco.gastos.where('data').startsWith(mes).toArray(),
       banco.ajustes.get(UNICA),
+      banco.historico.get(mes),
     ])
     const doMes = contasDoMes(contas, registros, mes)
     const limiteDiaADia = ajustes?.limiteDiaADia ?? null
@@ -47,6 +48,8 @@ export function useMes(mes: Mes) {
       contas: doMes,
       gastos,
       limiteDiaADia,
+      /** Só em um mês anterior ao app, em que o total veio de fora. */
+      totalAntigo: antigo?.total ?? null,
       resumo: resumirMes({ mes, contas: doMes, gastos, limiteDiaADia }),
     }
   }, [mes])
