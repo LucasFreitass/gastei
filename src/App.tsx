@@ -9,6 +9,7 @@ import { UNICA } from './dados/banco.ts'
 import { ehMes, mesDe } from './dominio/datas.ts'
 import { useEnvio, useHoje, useSincronia } from './ganchos.ts'
 import { FormularioDeEntrada, TelaDeEntrada } from './telas/Entrar.tsx'
+import { TelaDaAutomacao } from './telas/TelaDaAutomacao.tsx'
 import { TelaDeAjustes } from './telas/TelaDeAjustes.tsx'
 import { TelaDeImportar } from './telas/TelaDeImportar.tsx'
 import { TelaDoMes } from './telas/TelaDoMes.tsx'
@@ -47,6 +48,7 @@ function Telas() {
   return (
     <Switch>
       <Route path="/ajustes" component={TelaDeAjustes} />
+      <Route path="/automacao" component={TelaDaAutomacao} />
       <Route path="/importar" component={TelaDeImportar} />
       <Route path="/:mes/gastos">
         {({ mes }) => <TelaDosGastos mes={ehMes(mes) ? mes : mesAtual} />}

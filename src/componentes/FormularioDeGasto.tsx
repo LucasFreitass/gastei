@@ -2,8 +2,16 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { type FormEvent, useState } from 'react'
 import { banco } from '../dados/atual.ts'
 import { mudar } from '../dados/banco.ts'
+import { trocarPorGasto } from '../dados/recebidos.ts'
 import { aprender, categorizar } from '../dominio/categorias.ts'
-import { CATEGORIAS, type Categoria, type Gasto, type Meio } from '../dominio/tipos.ts'
+import { acharValor, diaDe } from '../dominio/compra.ts'
+import {
+  CATEGORIAS,
+  type Categoria,
+  type Gasto,
+  type Meio,
+  type Recebido,
+} from '../dominio/tipos.ts'
 import { useHoje, useNomeDaCategoria } from '../ganchos.ts'
 import { Campo, CampoDeValor, Erro, Escolha, SEM_VALOR } from './Campos.tsx'
 import { Folha } from './Folha.tsx'
@@ -14,19 +22,28 @@ const MEIOS: { valor: Meio; texto: string }[] = [
   { valor: 'dinheiro', texto: 'Dinheiro' },
 ]
 
-/** Anota um gasto novo ou edita um que já existe. */
-export function FormularioDeGasto({ gasto, aoFechar }: { gasto?: Gasto; aoFechar: () => void }) {
+interface Props {
+  /** Para editar um gasto que já existe. */
+  gasto?: Gasto
+  /** Para anotar o que a automação entregou e o app não soube ler. */
+  recebido?: Recebido
+  aoFechar: () => void
+}
+
+export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
   const hoje = useHoje()
   const nomeDaCategoria = useNomeDaCategoria()
   const aprendidas = useLiveQuery(async () => aprender(await banco.gastos.toArray()))
 
   // Um estorno é editado sem o sinal e continua sendo estorno.
   const sinal = gasto && gasto.valor < 0 ? -1 : 1
-  const [valor, setValor] = useState(gasto ? gasto.valor * sinal : null)
+  const [valor, setValor] = useState(
+    gasto ? gasto.valor * sinal : recebido ? acharValor(recebido.texto) : null,
+  )
   const [loja, setLoja] = useState(gasto?.loja ?? '')
   const [escolhida, setEscolhida] = useState<Categoria | undefined>(gasto?.categoria)
-  const [meio, setMeio] = useState<Meio>(gasto?.meio ?? 'pix')
-  const [data, setData] = useState(gasto?.data ?? hoje)
+  const [meio, setMeio] = useState<Meio>(gasto?.meio ?? (recebido ? 'cartao' : 'pix'))
+  const [data, setData] = useState(gasto?.data ?? (recebido ? diaDe(recebido.recebidoEm) : hoje))
   const [erro, setErro] = useState('')
 
   // Enquanto a pessoa não escolhe, a loja sugere a categoria.
@@ -35,35 +52,35 @@ export function FormularioDeGasto({ gasto, aoFechar }: { gasto?: Gasto; aoFechar
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
     if (!valor) return setErro(SEM_VALOR)
-    await mudar(banco, {
-      tabela: 'gastos',
-      acao: 'gravar',
-      dados: {
-        id: gasto?.id ?? crypto.randomUUID(),
-        data,
-        loja: loja.trim() || nomeDaCategoria(categoria),
-        valor: valor * sinal,
-        categoria,
-        origem: gasto?.origem ?? 'manual',
-        meio,
-        parcela: gasto?.parcela ?? null,
-      },
-    })
+    const dados: Gasto = {
+      id: gasto?.id ?? recebido?.id ?? crypto.randomUUID(),
+      data,
+      loja: loja.trim() || nomeDaCategoria(categoria),
+      valor: valor * sinal,
+      categoria,
+      origem: gasto?.origem ?? (recebido ? 'automacao' : 'manual'),
+      meio,
+      parcela: gasto?.parcela ?? null,
+    }
+    if (recebido) await mudar(banco, ...trocarPorGasto(recebido, dados))
+    else await mudar(banco, { tabela: 'gastos', acao: 'gravar', dados })
     aoFechar()
   }
 
-  async function apagar(id: string) {
-    await mudar(banco, { tabela: 'gastos', acao: 'apagar', dados: { id } })
+  async function apagar(tabela: 'gastos' | 'recebidos', id: string) {
+    await mudar(banco, { tabela, acao: 'apagar', dados: { id } })
     aoFechar()
   }
 
+  const titulo = gasto ? 'Editar gasto' : recebido ? 'Conferir gasto' : 'Anotar gasto'
   return (
-    <Folha titulo={gasto ? 'Editar gasto' : 'Anotar gasto'} aoFechar={aoFechar}>
+    <Folha titulo={titulo} aoFechar={aoFechar}>
+      {recebido && <blockquote>{recebido.texto}</blockquote>}
       <form onSubmit={(evento) => void salvar(evento)}>
         <CampoDeValor
           rotulo={sinal < 0 ? 'Valor do estorno' : 'Valor'}
           className="grande"
-          autoFocus={!gasto}
+          autoFocus={!gasto && !recebido}
           valor={valor}
           aoMudar={setValor}
         />
@@ -100,8 +117,21 @@ export function FormularioDeGasto({ gasto, aoFechar }: { gasto?: Gasto; aoFechar
           Salvar gasto
         </button>
         {gasto && (
-          <button type="button" className="discreto apagar" onClick={() => void apagar(gasto.id)}>
+          <button
+            type="button"
+            className="discreto apagar"
+            onClick={() => void apagar('gastos', gasto.id)}
+          >
             Apagar gasto
+          </button>
+        )}
+        {recebido && (
+          <button
+            type="button"
+            className="discreto apagar"
+            onClick={() => void apagar('recebidos', recebido.id)}
+          >
+            Não é um gasto
           </button>
         )}
       </form>

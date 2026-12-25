@@ -6,7 +6,7 @@ import { enviarAgora, lerEnvio, ouvirEnvio } from './dados/envio.ts'
 import { contasDoMes } from './dominio/contas.ts'
 import { diaDeHoje, somarMeses } from './dominio/datas.ts'
 import { resumirMes } from './dominio/mes.ts'
-import type { Ajustes, Categoria, Data, Mes } from './dominio/tipos.ts'
+import type { Ajustes, Categoria, Data, Mes, Recebido } from './dominio/tipos.ts'
 
 const SEM_AJUSTES: Ajustes = { limiteDiaADia: null, nomes: {} }
 
@@ -51,6 +51,10 @@ export function useMes(mes: Mes) {
     }
   }, [mes])
 }
+
+/** O que a automação entregou e o app não soube ler, do mais antigo ao mais novo. */
+export const useRecebidos = (): Recebido[] =>
+  useLiveQuery(() => banco.recebidos.orderBy('recebidoEm').toArray()) ?? []
 
 export const useEnvio = () => useSyncExternalStore(ouvirEnvio, lerEnvio)
 

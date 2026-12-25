@@ -148,6 +148,8 @@ describe('permissões no banco', () => {
       registros: [],
       gastos: [],
       ajustes: null,
+      recebidos: [],
+      chave: null,
     })
     // Usar os mesmos ids cria ou apaga só do lado de quem pediu.
     await daIntrusa.sincronizar([

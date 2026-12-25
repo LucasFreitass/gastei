@@ -255,3 +255,48 @@ test('importa os dois formatos de PDF e explica um arquivo errado', async ({ pag
   await page.getByRole('button', { name: 'Importar 3 compras' }).click()
   await expect(page.getByText('Curso Rio')).toBeVisible()
 })
+
+test('a compra que o iPhone envia entra sozinha, e a duvidosa espera', async ({
+  page,
+  request,
+}) => {
+  await entrar(page, emailDe())
+  await page.getByRole('link', { name: 'Ajustes' }).click()
+  await page.getByRole('link', { name: 'Configurar' }).click()
+  await expect(page.getByText('Ainda não configurada.')).toBeVisible()
+  await page.getByRole('button', { name: 'Criar chave' }).click()
+  const chave = await page.locator('.chave').innerText()
+  await expect(page.getByText('Esperando a primeira compra.')).toBeVisible()
+
+  // O mesmo pedido que o atalho faz: sem login, só com a chave.
+  const enviar = (p_chave: string, p_texto: string) =>
+    request.post('http://localhost:4191/rest/v1/rpc/anotar', { data: { p_chave, p_texto } })
+  expect((await enviar('outra', 'R$ 23,45 em Padaria Aurora')).status()).toBe(403)
+  expect((await enviar(chave, 'R$ 23,45 em Padaria Aurora')).ok()).toBe(true)
+  expect((await enviar(chave, 'Compra de R$ 60,00 em análise na LOJA SOL')).ok()).toBe(true)
+
+  // A hora da compra é a do servidor, que não segue o relógio do teste.
+  await page.clock.setFixedTime(new Date())
+  await page.goto('/')
+  await expect(total(page)).toHaveText(/23,45/)
+  await page.getByRole('button', { name: /em análise na LOJA SOL/ }).click()
+  await expect(page.getByLabel('Valor')).toHaveValue(/60,00/)
+  await expect(page.getByRole('radio', { name: 'Cartão' })).toBeChecked()
+  await page.getByLabel('Onde foi').fill('Loja Sol')
+  await page.getByRole('button', { name: 'Salvar gasto' }).click()
+  await expect(page.getByRole('heading', { name: 'Para conferir' })).toBeHidden()
+  await expect(total(page)).toHaveText(/83,45/)
+
+  // Depois de sincronizar de novo, nada volta nem se repete.
+  await page.reload()
+  await expect(total(page)).toHaveText(/83,45/)
+  await expect(page.getByRole('heading', { name: 'Para conferir' })).toBeHidden()
+
+  await page.goto('/#/automacao')
+  await expect(page.getByText('Última compra recebida em')).toBeVisible()
+  await expect(page.locator('.chave')).toBeHidden()
+  await page.getByRole('button', { name: 'Trocar a chave' }).click()
+  await page.getByRole('button', { name: 'Trocar', exact: true }).click()
+  await expect(page.locator('.chave')).toBeVisible()
+  expect((await enviar(chave, 'R$ 1,00 em X')).status()).toBe(403)
+})

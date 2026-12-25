@@ -9,7 +9,8 @@ export function formatar(valor: Centavos): string {
 export const somar = (itens: { valor: Centavos }[]): Centavos =>
   itens.reduce((soma, { valor }) => soma + valor, 0)
 
-const MAXIMO: Centavos = 999_999_999
+/** Cabe com folga no inteiro do banco de dados. */
+export const MAXIMO: Centavos = 999_999_999
 
 /**
  * O valor de um campo em que os números entram pela direita, como no app do

@@ -10,6 +10,13 @@ const PORTA = 4191
 const SENHA = 'senha-de-teste'
 const TRINTA_DIAS = 30 * 24 * 3600
 
+/** As funções do banco que o app e o atalho chamam, com os parâmetros. */
+const FUNCOES: Record<string, string[]> = {
+  sincronizar: ['p_mudancas'],
+  criar_chave: [],
+  anotar: ['p_chave', 'p_texto'],
+}
+
 const pg = await criarPostgres()
 const pessoas = new Map<string, Promise<string>>()
 
@@ -71,14 +78,20 @@ createServer(async (pedido, resposta) => {
       return responder(200, sessao(await idDe(corpo.email), corpo.email))
     }
     if (pathname === '/auth/v1/logout') return responder(204)
-    if (pathname === '/rest/v1/rpc/sincronizar') {
-      const sql = 'select public.sincronizar($1) r'
-      const valores = [JSON.stringify(corpo.p_mudancas)]
+    const funcao = pathname.replace('/rest/v1/rpc/', '')
+    const chamada = FUNCOES[funcao]
+    if (chamada) {
+      const sql = `select public.${funcao}(${chamada.map((_, i) => `$${i + 1}`)}) r`
+      const valores = chamada.map((nome) =>
+        typeof corpo[nome] === 'object' ? JSON.stringify(corpo[nome]) : corpo[nome],
+      )
       const [linha] = await como<{ r: unknown }>(pg, pessoaDe(pedido), sql, valores)
       return responder(200, linha?.r)
     }
     responder(404, {})
   } catch (erro) {
-    responder(500, { message: String(erro) })
+    // Como a API do Supabase: uma chave recusada é um 403.
+    const recusada = (erro as { code?: string }).code === '28000'
+    responder(recusada ? 403 : 500, { message: String(erro) })
   }
 }).listen(PORTA)

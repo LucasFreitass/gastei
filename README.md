@@ -8,7 +8,7 @@ App para saber, no meio do mês, quanto já gastei e o que ainda falta pagar, se
 
 <img src="docs/assets/app.png" alt="Tela do mês nos modos claro e escuro: total gasto, ritmo do dia a dia em relação ao limite e contas do mês com o botão Paguei">
 
-> **Em construção.** Já dá para controlar contas, anotar gastos à mão e importar a fatura do cartão, com ou sem internet. A automação do iPhone é a próxima etapa. Veja o [andamento](#andamento).
+> **Em construção.** Já dá para controlar contas, anotar gastos à mão e importar a fatura do cartão, com ou sem internet. A automação do iPhone está em teste. Veja o [andamento](#andamento).
 
 ## O problema
 
@@ -27,7 +27,7 @@ O Gastei parte de duas ideias:
 | Contas a pagar | Valor, vencimento e um toque em "Paguei". O que vence no começo do mês fecha o mês anterior. | 1 |
 | Gasto manual | Valor e categoria, para Pix, dinheiro ou o que escapar. | 1 |
 | Importação da fatura | Lê Excel, CSV e PDF no próprio aparelho, com a fatura aberta ou fechada. Você confere o que é novo antes de gravar. | 2 |
-| Automação do iPhone | A compra no cartão é anotada na hora, com o app fechado. | 3 |
+| [Automação do iPhone](docs/automacao.md) | A compra no cartão é anotada na hora, com o app fechado. O que não der para ler espera a sua conferência. | 3 |
 | Avisos | Lembra dos vencimentos e avisa em 80% e 100% do limite. | 4 |
 | Versão para computador | O mesmo endereço se adapta sozinho à tela larga. | 5 |
 
@@ -46,7 +46,7 @@ O código está em [`conciliacao.ts`](src/dominio/conciliacao.ts), e os casos, e
 
 ```mermaid
 flowchart LR
-  Atalho[Automação do iPhone] -. etapa 3 .-> PG[(Postgres)]
+  Atalho[Automação do iPhone] -- só adiciona --> PG[(Postgres)]
   subgraph App instalado
     UI[Telas em React] --> Regras[Regras do domínio]
     UI <--> Copia[(Cópia local)]

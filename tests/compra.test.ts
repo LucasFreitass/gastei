@@ -1,0 +1,52 @@
+import { describe, expect, test } from 'vitest'
+import { textoDoAtalho } from '../src/dominio/atalho.ts'
+import { acharValor, lerCompra } from '../src/dominio/compra.ts'
+
+const ler = (texto: string) => {
+  const compra = lerCompra({ id: 'x', texto, recebidoEm: '2027-01-14T15:00:00+00:00' })
+  return compra && `${compra.data} ${compra.loja} ${compra.valor}`
+}
+
+test.each([
+  ['R$ 23,45 em Padaria Aurora', '2027-01-14 Padaria Aurora 2345'],
+  // A Carteira separa o símbolo com um espaço que não quebra a linha.
+  ['R$\u00a01.234,56 em LIVRARIA DO CENTRO', '2027-01-14 Livraria do Centro 123456'],
+  ['R$ 9,90 em LOJA.COM/CONTA', '2027-01-14 Loja.com/conta 990'],
+  [
+    'Olá! Compra aprovada de R$ 32,50 em CAFE LUA no dia 14/01 às 12:00 no seu cartão. Boas compras.',
+    '2027-01-14 Cafe Lua 3250',
+  ],
+  ['Sua compra foi aprovada.\nCompra aprovada de R$ 5,00 em X no dia 14/01', '2027-01-14 X 500'],
+])('anota sozinho: %s', (texto, esperado) => {
+  expect(ler(texto)).toBe(esperado)
+})
+
+test.each([
+  'Compra não aprovada de R$ 32,50 em CAFE LUA no dia 14/01 às 12:00',
+  'Compra aprovada de US$ 10,00 em CLOUD no dia 14/01 às 12:00',
+  'Compra aprovada de R$ 300,00 em 3x no dia 14/01 às 12:00',
+  'Pix de R$ 50,00 recebido no dia 14/01',
+  'R$ 0,00 em Padaria Aurora',
+  'R$ 23,45 em ',
+  'R$ 99.999.999.999,00 em Padaria Aurora',
+  'Sua fatura fechou',
+])('deixa para conferir: %s', (texto) => {
+  expect(ler(texto)).toBeNull()
+})
+
+test('na conferência, o valor já vem preenchido quando existe', () => {
+  expect(acharValor('Compra de R$ 1.050,00 em análise')).toBe(105000)
+  expect(acharValor('Compra de US$ 10,00')).toBeNull()
+  expect(acharValor('R$ 99.999.999.999,00')).toBeNull()
+})
+
+describe('texto do atalho', () => {
+  const servidor = { endereco: 'https://exemplo.com/anotar', apikey: 'publica' }
+
+  test.each(['carteira', 'notificacao'] as const)('%s leva o endereço e o lugar da chave', (o) => {
+    const texto = textoDoAtalho(o, servidor)
+    for (const parte of [servidor.endereco, servidor.apikey, 'p_chave: COLE_A_CHAVE_AQUI']) {
+      expect(texto).toContain(parte)
+    }
+  })
+})
