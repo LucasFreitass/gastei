@@ -5,8 +5,9 @@ import { banco } from './dados/atual.ts'
 import { renovarAvisos } from './dados/avisos.ts'
 import { enviarAgora, lerEnvio, ouvirEnvio } from './dados/envio.ts'
 import { listarCategorias } from './dominio/categorias.ts'
-import { contasDoMes } from './dominio/contas.ts'
+import { contasDoMes, entradasDoMes } from './dominio/contas.ts'
 import { diaDeHoje, somarMeses } from './dominio/datas.ts'
+import { somar } from './dominio/dinheiro.ts'
 import { resumirMes } from './dominio/mes.ts'
 import {
   type Ajustes,
@@ -54,8 +55,11 @@ export function useMes(mes: Mes) {
     ])
     const doMes = contasDoMes(contas, registros, mes)
     const { limiteDiaADia } = ajustes
+    const entradas = entradasDoMes(contas, registros, mes)
     return {
       contas: doMes,
+      entradas,
+      recebido: somar(entradas.filter(({ pagaEm }) => pagaEm)),
       gastos,
       limiteDiaADia,
       /** Só em um mês anterior ao app, em que o total veio de fora. */

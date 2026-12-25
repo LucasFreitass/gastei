@@ -70,14 +70,17 @@ export const CORES = ['laranja', 'amarelo', 'verde', 'azul', 'roxo', 'rosa', 've
 
 export type Cor = (typeof CORES)[number]
 
-/** Conta que se repete todo mês. */
+/** Conta que se repete todo mês, ou uma entrada: o que muda é o lado do dinheiro. */
 export interface Conta {
   id: string
   nome: string
-  /** A fatura é uma conta a pagar, mas as compras dela já contaram como gastos. */
-  tipo: 'fixa' | 'fatura'
+  /**
+   * A fatura é uma conta a pagar, mas as compras dela já contaram como gastos. A
+   * entrada é dinheiro que chega, e "paga" quer dizer recebida.
+   */
+  tipo: 'fixa' | 'fatura' | 'entrada'
   valor: Centavos
-  /** Dia do vencimento. */
+  /** Dia do vencimento, ou em que a entrada cai. */
   dia: number
   /** Mês do primeiro vencimento. */
   desde: Mes
@@ -115,6 +118,12 @@ export interface MesAntigo {
   total: Centavos
 }
 
+/** Uma parte de tudo o que entra, como uma reserva ou uma doação. */
+export interface Parte {
+  nome: string
+  porcento: number
+}
+
 export interface Ajustes {
   limiteDiaADia: Centavos | null
   /**
@@ -124,6 +133,8 @@ export interface Ajustes {
   nomes: Record<Categoria, string>
   /** Os tipos de aviso que a pessoa quer receber. */
   avisos: { vencimento: boolean; limite: boolean }
+  /** O que sai de cada entrada para um destino certo. Nulo quando não há. */
+  separar: Parte | null
 }
 
 /** O que vale até a pessoa escolher. */
@@ -131,6 +142,7 @@ export const SEM_AJUSTES: Ajustes = {
   limiteDiaADia: null,
   nomes: {},
   avisos: { vencimento: true, limite: true },
+  separar: null,
 }
 
 /** O texto de uma compra que a automação do iPhone entregou. */

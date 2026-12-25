@@ -8,11 +8,12 @@ import { banco, emDemonstracao } from './dados/atual.ts'
 import { UNICA } from './dados/banco.ts'
 import { ehMes, mesDe } from './dominio/datas.ts'
 import { useEnvio, useHoje, useSincronia } from './ganchos.ts'
-import { FormularioDeEntrada, TelaDeEntrada } from './telas/Entrar.tsx'
+import { FormularioDeLogin, TelaDeLogin } from './telas/Entrar.tsx'
 import { TelaDaAutomacao } from './telas/TelaDaAutomacao.tsx'
 import { TelaDaFatura } from './telas/TelaDaFatura.tsx'
 import { TelaDeAjustes } from './telas/TelaDeAjustes.tsx'
 import { TelaDeComparar } from './telas/TelaDeComparar.tsx'
+import { TelaDeEntradas } from './telas/TelaDeEntradas.tsx'
 import { TelaDeImportar } from './telas/TelaDeImportar.tsx'
 import { TelaDoMes } from './telas/TelaDoMes.tsx'
 import { TelaDosGastos } from './telas/TelaDosGastos.tsx'
@@ -26,7 +27,7 @@ export function App() {
 
   if (!emDemonstracao) {
     if (sessao === undefined) return null
-    if (sessao === null) return <TelaDeEntrada />
+    if (sessao === null) return <TelaDeLogin />
     if (sessao.ultimaSincronia === null && !falha) {
       return <p className="carregando">Buscando seus dados.</p>
     }
@@ -38,7 +39,7 @@ export function App() {
       <Telas />
       {entrando && (
         <Folha titulo="Entrar de novo" aoFechar={() => setEntrando(false)}>
-          <FormularioDeEntrada aoEntrar={() => setEntrando(false)} />
+          <FormularioDeLogin aoEntrar={() => setEntrando(false)} />
         </Folha>
       )}
     </Router>
@@ -54,6 +55,9 @@ function Telas() {
       <Route path="/importar" component={TelaDeImportar} />
       <Route path="/:mes/gastos">
         {({ mes }) => <TelaDosGastos mes={ehMes(mes) ? mes : mesAtual} />}
+      </Route>
+      <Route path="/:mes/entradas">
+        {({ mes }) => <TelaDeEntradas mes={ehMes(mes) ? mes : mesAtual} />}
       </Route>
       <Route path="/:mes/comparar">
         {({ mes }) => <TelaDeComparar mes={ehMes(mes) ? mes : mesAtual} />}

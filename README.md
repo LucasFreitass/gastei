@@ -25,6 +25,7 @@ O Gastei parte de duas ideias:
 |---|---|---|
 | Total do mês | Soma contas fixas, parcelas e dia a dia. Uma régua compara o gasto com o ponto do mês em que você está. | 1 |
 | Contas a pagar | Valor, vencimento, uma cor para achar rápido e um toque em "Paguei". O que vence no começo do mês fecha o mês anterior. | 1 |
+| Entradas | Salário, parcelas e extras do mês, com quanto sobra depois dos gastos. O app calcula a parte que você separa de cada entrada e cria a conta. | Extra |
 | Gasto manual | Valor e categoria, para Pix, dinheiro ou o que escapar. | 1 |
 | Importação da fatura | Lê Excel, CSV e PDF no próprio aparelho, com a fatura aberta ou fechada. Você confere o que é novo antes de gravar. | 2 |
 | Compras da fatura | Toque na fatura para ver cada compra dela, com busca e grupos. | Extra |
@@ -120,7 +121,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 - [x] Regras de total do mês, conciliação, categorias e leitura de valores
 - [x] **Etapa 1:** banco, login, contas fixas, gasto manual e uso sem internet
 - [x] **Etapa 2:** importação de Excel, CSV e PDF
-- [x] **Extra:** compras de cada fatura, gasto dividido, categorias próprias e comparação de meses
+- [x] **Extra:** compras de cada fatura, gasto dividido, categorias próprias, comparação de meses e entradas
 - [ ] **Etapa 3:** automação do iPhone
 - [ ] **Etapa 4:** avisos de vencimento e de limite
 - [ ] **Etapa 5:** versão para computador, com a tela larga bem aproveitada

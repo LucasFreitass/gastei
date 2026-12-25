@@ -6,7 +6,7 @@ import { esvaziar, UNICA } from '../dados/banco.ts'
 import { enviarAgora } from '../dados/envio.ts'
 import { entrar, temNuvem } from '../dados/nuvem.ts'
 
-export function FormularioDeEntrada({ aoEntrar }: { aoEntrar?: () => void }) {
+export function FormularioDeLogin({ aoEntrar }: { aoEntrar?: () => void }) {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
@@ -63,7 +63,7 @@ export function FormularioDeEntrada({ aoEntrar }: { aoEntrar?: () => void }) {
   )
 }
 
-export function TelaDeEntrada() {
+export function TelaDeLogin() {
   return (
     <main className="entrada">
       <h1>
@@ -71,7 +71,7 @@ export function TelaDeEntrada() {
       </h1>
       <p>Quanto já foi no mês e o que ainda falta pagar.</p>
       {temNuvem ? (
-        <FormularioDeEntrada />
+        <FormularioDeLogin />
       ) : (
         <p className="apoio">O servidor ainda não foi configurado. O README explica como.</p>
       )}

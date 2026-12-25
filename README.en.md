@@ -25,6 +25,7 @@ Gastei starts from two ideas:
 |---|---|---|
 | Month total | Adds up fixed bills, installments and everyday spending. A ruler compares spending with how far into the month you are. | 1 |
 | Bills | Amount, due date, a color to spot each one and one tap on "Paguei" (paid). Bills due early in a month close the previous one. | 1 |
+| Income | Salary, installments and one-off income, with what is left after spending. The app works out the share you set aside from each one and creates the bill. | Extra |
 | Manual entry | Amount and category, for bank transfers, cash or anything that slips through. | 1 |
 | Statement import | Reads Excel, CSV and PDF on the device itself, from open or closed statements. You review what is new before saving. | 2 |
 | Statement purchases | Tap a statement to see every purchase in it, with search and grouping. | Extra |
@@ -120,7 +121,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 - [x] Rules for month total, matching, categories and amount parsing
 - [x] **Stage 1:** database, login, fixed bills, manual entry and offline use
 - [x] **Stage 2:** Excel, CSV and PDF import
-- [x] **Extra:** statement purchases, split expenses, custom categories and month comparison
+- [x] **Extra:** statement purchases, split expenses, custom categories, month comparison and income
 - [ ] **Stage 3:** iPhone automation
 - [ ] **Stage 4:** due date and limit alerts
 - [ ] **Stage 5:** desktop version that makes good use of a wide screen

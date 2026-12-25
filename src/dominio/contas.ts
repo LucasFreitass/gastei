@@ -25,12 +25,31 @@ export const faturaDe = ({ id, vencimento }: ContaDoMes): FaturaDoGasto => ({
 export const mesmaFatura = (a: FaturaDoGasto | null, b: FaturaDoGasto | null): boolean =>
   a?.conta === b?.conta && a?.mes === b?.mes
 
-/** As contas de um mês, da que vence primeiro para a última. */
-export function contasDoMes(contas: Conta[], registros: Registro[], mes: Mes): ContaDoMes[] {
+/** As contas a pagar de um mês, da que vence primeiro para a última. */
+export const contasDoMes = (contas: Conta[], registros: Registro[], mes: Mes): ContaDoMes[] =>
+  montar(
+    contas.filter(({ tipo }) => tipo !== 'entrada'),
+    registros,
+    (dia) => mesDoVencimento(dia, mes),
+  )
+
+/** O que entra em um mês. Vale o mês em que o dinheiro cai, qualquer que seja o dia. */
+export const entradasDoMes = (contas: Conta[], registros: Registro[], mes: Mes): ContaDoMes[] =>
+  montar(
+    contas.filter(({ tipo }) => tipo === 'entrada'),
+    registros,
+    () => mes,
+  )
+
+function montar(
+  contas: Conta[],
+  registros: Registro[],
+  mesDoDia: (dia: number) => Mes,
+): ContaDoMes[] {
   const porContaEMes = new Map(registros.map((r) => [`${r.conta} ${r.mes}`, r]))
 
   return contas
-    .map((conta) => ({ conta, vence: mesDoVencimento(conta.dia, mes) }))
+    .map((conta) => ({ conta, vence: mesDoDia(conta.dia) }))
     .filter(
       ({ conta, vence }) => conta.desde <= vence && (conta.ate === null || vence <= conta.ate),
     )
