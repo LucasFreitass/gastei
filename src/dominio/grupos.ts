@@ -1,6 +1,7 @@
 import { normalizar } from './categorias.ts'
 import { somar } from './dinheiro.ts'
 import type { Medida } from './divisao.ts'
+import { simplificar } from './nomes.ts'
 import type { Centavos, Gasto } from './tipos.ts'
 
 export type Agrupamento = 'dia' | 'categoria' | 'loja'
@@ -31,13 +32,6 @@ export function agrupar(gastos: Gasto[], por: Agrupamento, quanto: Medida): Grup
   }))
   return por === 'dia' ? lista : lista.sort((a, b) => b.total - a.total)
 }
-
-const simplificar = (texto: string) =>
-  texto
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim()
 
 /** Procura na descrição de cada item, sem ligar para acentos. */
 export function buscar<T>(itens: T[], texto: string, descrever: (item: T) => string): T[] {

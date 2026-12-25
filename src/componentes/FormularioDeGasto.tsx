@@ -1,18 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { type FormEvent, useState } from 'react'
+import { criarCategoria } from '../dados/ajustes.ts'
 import { banco } from '../dados/atual.ts'
 import { mudar } from '../dados/banco.ts'
 import { trocarPorGasto } from '../dados/recebidos.ts'
-import { aprender, categorizar } from '../dominio/categorias.ts'
+import { aprender, categorizar, TAMANHO_DO_NOME } from '../dominio/categorias.ts'
 import { acharValor, diaDe } from '../dominio/compra.ts'
-import {
-  CATEGORIAS,
-  type Categoria,
-  type Gasto,
-  type Meio,
-  type Recebido,
-} from '../dominio/tipos.ts'
-import { useHoje, useNomeDaCategoria } from '../ganchos.ts'
+import type { Categoria, Gasto, Meio, Recebido } from '../dominio/tipos.ts'
+import { useCategorias, useHoje, useNomeDaCategoria } from '../ganchos.ts'
 import { Campo, CampoDeValor, Erro, Escolha, SEM_VALOR } from './Campos.tsx'
 import { CamposDaDivisao, comecarRascunho, lerRascunho } from './CamposDaDivisao.tsx'
 import { Folha } from './Folha.tsx'
@@ -22,6 +17,9 @@ const MEIOS: { valor: Meio; texto: string }[] = [
   { valor: 'cartao', texto: 'Cartão' },
   { valor: 'dinheiro', texto: 'Dinheiro' },
 ]
+
+/** A opção de criar uma categoria. Nenhuma categoria tem o nome vazio. */
+const NOVA = ''
 
 interface Props {
   /** Para editar um gasto que já existe. */
@@ -34,6 +32,7 @@ interface Props {
 export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
   const hoje = useHoje()
   const nomeDaCategoria = useNomeDaCategoria()
+  const categorias = useCategorias()
   const aprendidas = useLiveQuery(async () => aprender(await banco.gastos.toArray()))
 
   // Um estorno é editado sem o sinal e continua sendo estorno.
@@ -44,22 +43,25 @@ export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
   const [rascunho, setRascunho] = useState(() => comecarRascunho(valor ?? 0, gasto?.divisao))
   const [loja, setLoja] = useState(gasto?.loja ?? '')
   const [escolhida, setEscolhida] = useState<Categoria | undefined>(gasto?.categoria)
+  const [nova, setNova] = useState('')
   const [meio, setMeio] = useState<Meio>(gasto?.meio ?? (recebido ? 'cartao' : 'pix'))
   const [data, setData] = useState(gasto?.data ?? (recebido ? diaDe(recebido.recebidoEm) : hoje))
   const [erro, setErro] = useState('')
 
   // Enquanto a pessoa não escolhe, a loja sugere a categoria.
-  const categoria = escolhida ?? categorizar(loja, aprendidas)
+  const marcada = escolhida ?? categorizar(loja, aprendidas)
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
     if (!valor) return setErro(SEM_VALOR)
     const divisao = sinal < 0 ? null : lerRascunho(valor, rascunho)
     if (typeof divisao === 'string') return setErro(divisao)
+    if (marcada === NOVA && !nova.trim()) return setErro('Digite o nome da nova categoria.')
+    const categoria = marcada === NOVA ? await criarCategoria(banco, nova) : marcada
     const dados: Gasto = {
       id: gasto?.id ?? recebido?.id ?? crypto.randomUUID(),
       data,
-      loja: loja.trim() || nomeDaCategoria(categoria),
+      loja: loja.trim() || (marcada === NOVA ? nova.trim() : nomeDaCategoria(categoria)),
       valor: valor * sinal,
       categoria,
       origem: gasto?.origem ?? (recebido ? 'automacao' : 'manual'),
@@ -102,10 +104,23 @@ export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
         <Escolha
           rotulo="Categoria"
           nome="categoria"
-          opcoes={CATEGORIAS.map((c) => ({ valor: c, texto: nomeDaCategoria(c) }))}
-          escolhida={categoria}
+          opcoes={[
+            ...categorias.map((c) => ({ valor: c, texto: nomeDaCategoria(c) })),
+            { valor: NOVA, texto: 'Nova categoria' },
+          ]}
+          escolhida={marcada}
           aoEscolher={setEscolhida}
         />
+        {marcada === NOVA && (
+          <Campo
+            rotulo="Nome da nova categoria"
+            maxLength={TAMANHO_DO_NOME}
+            required
+            autoFocus
+            value={nova}
+            onChange={(evento) => setNova(evento.target.value)}
+          />
+        )}
         <Escolha
           rotulo="Como pagou"
           nome="meio"

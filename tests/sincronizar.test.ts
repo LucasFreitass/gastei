@@ -31,12 +31,13 @@ describe('cópia no aparelho e nuvem', () => {
   test('o que um aparelho anota aparece igual no outro', async () => {
     const moto = conta({ nome: 'Moto', ate: '2029-03', parcelas: 36 })
     const compra = gasto({
+      categoria: 'Roupas',
       parcela: { numero: 2, total: 3 },
       fatura: { conta: moto.id, mes: '2027-02' },
       divisao: { minhaParte: 0, com: 'Bia', devolvida: false },
     })
     const registro = { conta: moto.id, mes: '2027-01', valor: 71830, pagaEm: '2027-01-08' }
-    const ajustes = { limiteDiaADia: 160000, nomes: { Outros: 'Diversos' } }
+    const ajustes = { limiteDiaADia: 160000, nomes: { Outros: 'Diversos', Roupas: 'Roupas' } }
     await mudar(
       celular,
       gravarConta(moto),

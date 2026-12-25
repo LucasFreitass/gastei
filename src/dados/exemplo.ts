@@ -1,6 +1,6 @@
 import { dataNoMes, mesDe, somarMeses } from '../dominio/datas.ts'
 import { somar } from '../dominio/dinheiro.ts'
-import type { Categoria, Conta, Data, Gasto, Meio, Mes, Registro } from '../dominio/tipos.ts'
+import type { CategoriaDoApp, Conta, Data, Gasto, Meio, Mes, Registro } from '../dominio/tipos.ts'
 import { type Banco, esvaziar, UNICA } from './banco.ts'
 
 /** Dados inventados da demonstração, sempre em torno do dia de hoje. */
@@ -13,21 +13,22 @@ const CONTAS: [nome: string, valor: number, dia: number][] = [
   ['Condomínio', 32000, 20],
 ]
 
-const GASTOS: [dia: number, loja: string, valor: number, categoria: Categoria, meio: Meio][] = [
-  [1, 'Supermercado Central', 21430, 'Mercado', 'cartao'],
-  [2, 'Padaria Aurora', 1690, 'Comida fora', 'cartao'],
-  [3, 'Loja de Presentes', 18000, 'Compras', 'cartao'],
-  [4, 'Farmácia Vida', 4390, 'Saúde', 'cartao'],
-  [6, 'Cinema Lumière', 5200, 'Lazer', 'cartao'],
-  [9, 'Supermercado Central', 28740, 'Mercado', 'cartao'],
-  [12, 'Barbearia', 6000, 'Outros', 'pix'],
-  [13, 'Posto Horizonte', 15000, 'Carro e combustível', 'cartao'],
-  [14, 'Padaria Aurora', 1850, 'Comida fora', 'cartao'],
-  [17, 'Pizzaria Forno', 8900, 'Comida fora', 'cartao'],
-  [21, 'Supermercado Central', 24180, 'Mercado', 'cartao'],
-  [24, 'Posto Horizonte', 14000, 'Carro e combustível', 'cartao'],
-  [27, 'Livraria Página', 7990, 'Compras', 'pix'],
-]
+const GASTOS: [dia: number, loja: string, valor: number, categoria: CategoriaDoApp, meio: Meio][] =
+  [
+    [1, 'Supermercado Central', 21430, 'Mercado', 'cartao'],
+    [2, 'Padaria Aurora', 1690, 'Comida fora', 'cartao'],
+    [3, 'Loja de Presentes', 18000, 'Compras', 'cartao'],
+    [4, 'Farmácia Vida', 4390, 'Saúde', 'cartao'],
+    [6, 'Cinema Lumière', 5200, 'Lazer', 'cartao'],
+    [9, 'Supermercado Central', 28740, 'Mercado', 'cartao'],
+    [12, 'Barbearia', 6000, 'Outros', 'pix'],
+    [13, 'Posto Horizonte', 15000, 'Carro e combustível', 'cartao'],
+    [14, 'Padaria Aurora', 1850, 'Comida fora', 'cartao'],
+    [17, 'Pizzaria Forno', 8900, 'Comida fora', 'cartao'],
+    [21, 'Supermercado Central', 24180, 'Mercado', 'cartao'],
+    [24, 'Posto Horizonte', 14000, 'Carro e combustível', 'cartao'],
+    [27, 'Livraria Página', 7990, 'Compras', 'pix'],
+  ]
 
 /** Totais dos dez meses anteriores ao começo da demonstração. */
 const ANTIGOS = [341250, 328790, 365520, 390140, 354000, 332275, 371830, 410560, 359820, 347610]

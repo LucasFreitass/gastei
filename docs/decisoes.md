@@ -63,6 +63,14 @@ O app reconhece a loja por palavras do nome. Quando a pessoa corrige, a correç�
 
 **Motivo:** é previsível, funciona sem internet, não custa nada e não envia os gastos para outro serviço.
 
+### Categorias criadas pela pessoa
+
+Dá para criar uma categoria ao anotar um gasto, ao importar a fatura ou nos ajustes. O gasto guarda o nome original dela, e os ajustes guardam o nome atual. Assim, mudar o nome não mexe nos gastos.
+
+- Escrever "roupas" quando já existe "Roupas" usa a que existe, em vez de criar outra.
+- Apagar uma categoria não apaga gastos. Eles passam para "Outros".
+- As categorias do app podem mudar de nome, mas não podem ser apagadas, porque as regras das lojas dependem delas.
+
 ## 6. Os dados ficam na nuvem, com uma cópia no aparelho
 
 **Motivo:** a automação do iPhone vai rodar com o app fechado, e um app web não recebe dados nessa hora. Ela precisa de um servidor para entregar o gasto. Com a nuvem como fonte principal, o celular e o computador também mostram a mesma coisa.

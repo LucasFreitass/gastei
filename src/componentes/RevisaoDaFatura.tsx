@@ -1,28 +1,24 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useState } from 'react'
+import { type FormEvent, useMemo, useState } from 'react'
 import { useLocation } from 'wouter'
+import { criarCategoria } from '../dados/ajustes.ts'
 import { banco } from '../dados/atual.ts'
 import { importar } from '../dados/importar.ts'
-import { aprender, categorizar } from '../dominio/categorias.ts'
+import { aprender, categorizar, TAMANHO_DO_NOME } from '../dominio/categorias.ts'
 import { conciliar, datarParcelas } from '../dominio/conciliacao.ts'
 import { contasDoMes, faturaDe, mesQueFecha } from '../dominio/contas.ts'
 import { diaEMes, mesDe, nomeDoMes } from '../dominio/datas.ts'
 import { formatar, somar } from '../dominio/dinheiro.ts'
 import { herdarDivisao, valorInteiro } from '../dominio/divisao.ts'
 import { agrupar } from '../dominio/grupos.ts'
-import {
-  CATEGORIAS,
-  type Categoria,
-  type ContaDoMes,
-  type Fatura,
-  type Gasto,
-  type LinhaDaFatura,
-  type Mes,
-} from '../dominio/tipos.ts'
-import { useHoje, useNomeDaCategoria } from '../ganchos.ts'
-import { Escolha } from './Campos.tsx'
+import type { Categoria, ContaDoMes, Fatura, Gasto, LinhaDaFatura, Mes } from '../dominio/tipos.ts'
+import { useCategorias, useHoje, useNomeDaCategoria } from '../ganchos.ts'
+import { Campo, Escolha } from './Campos.tsx'
+import { Folha } from './Folha.tsx'
 
 const NENHUMA = 'nenhuma'
+/** A opção de criar uma categoria. Nenhuma categoria tem o nome vazio. */
+const NOVA = ''
 
 interface Props {
   fatura: Fatura
@@ -74,7 +70,10 @@ function Conferencia({ fatura, mes, gastos, faturas, aoTrocar }: PropsConferenci
   const [, irPara] = useLocation()
   const hoje = useHoje()
   const nomeDaCategoria = useNomeDaCategoria()
+  const opcoes = useCategorias()
   const [categorias, setCategorias] = useState<ReadonlyMap<string, Categoria>>(new Map())
+  /** A loja que espera uma categoria nova. */
+  const [criandoPara, setCriandoPara] = useState<string | null>(null)
   const [apagar, setApagar] = useState<ReadonlySet<string>>(new Set())
   const [conta, setConta] = useState(() => contaDaFatura(faturas, fatura.vencimento)?.id ?? NENHUMA)
 
@@ -107,6 +106,11 @@ function Conferencia({ fatura, mes, gastos, faturas, aoTrocar }: PropsConferenci
       .sort()
       .at(-1)
     irPara(`/${mes ?? ultima}/gastos`)
+  }
+
+  function escolher(loja: string, categoria: Categoria) {
+    if (categoria === NOVA) setCriandoPara(loja)
+    else setCategorias(new Map(categorias).set(loja, categoria))
   }
 
   const marcar = (id: string) =>
@@ -199,17 +203,14 @@ function Conferencia({ fatura, mes, gastos, faturas, aoTrocar }: PropsConferenci
                   <select
                     aria-label={`Categoria de ${daLoja[0]?.loja}`}
                     value={categorias.get(chave) ?? daLoja[0]?.categoria}
-                    onChange={(evento) =>
-                      setCategorias(
-                        new Map(categorias).set(chave, evento.target.value as Categoria),
-                      )
-                    }
+                    onChange={(evento) => escolher(chave, evento.target.value)}
                   >
-                    {CATEGORIAS.map((categoria) => (
+                    {opcoes.map((categoria) => (
                       <option key={categoria} value={categoria}>
                         {nomeDaCategoria(categoria)}
                       </option>
                     ))}
+                    <option value={NOVA}>Nova categoria…</option>
                   </select>
                 </div>
                 <span className="valor">{formatar(total)}</span>
@@ -221,6 +222,13 @@ function Conferencia({ fatura, mes, gastos, faturas, aoTrocar }: PropsConferenci
 
       {lojas.length === 0 && <p>Todas as compras desta fatura já estão anotadas.</p>}
 
+      {criandoPara !== null && (
+        <FolhaDaNovaCategoria
+          aoCriar={(categoria) => escolher(criandoPara, categoria)}
+          aoFechar={() => setCriandoPara(null)}
+        />
+      )}
+
       <div className="barra">
         <button type="button" className="botao" onClick={() => void gravar()}>
           {novos.length === 0
@@ -229,6 +237,40 @@ function Conferencia({ fatura, mes, gastos, faturas, aoTrocar }: PropsConferenci
         </button>
       </div>
     </>
+  )
+}
+
+interface PropsDaNovaCategoria {
+  aoCriar: (categoria: Categoria) => void
+  aoFechar: () => void
+}
+
+function FolhaDaNovaCategoria({ aoCriar, aoFechar }: PropsDaNovaCategoria) {
+  const [nome, setNome] = useState('')
+
+  async function criar(evento: FormEvent) {
+    evento.preventDefault()
+    if (!nome.trim()) return
+    aoCriar(await criarCategoria(banco, nome))
+    aoFechar()
+  }
+
+  return (
+    <Folha titulo="Nova categoria" aoFechar={aoFechar}>
+      <form onSubmit={(evento) => void criar(evento)}>
+        <Campo
+          rotulo="Nome"
+          maxLength={TAMANHO_DO_NOME}
+          required
+          autoFocus
+          value={nome}
+          onChange={(evento) => setNome(evento.target.value)}
+        />
+        <button type="submit" className="botao">
+          Criar categoria
+        </button>
+      </form>
+    </Folha>
   )
 }
 
