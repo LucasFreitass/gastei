@@ -66,7 +66,8 @@ main {
 }
 
 /* No celular, os blocos da tela larga não existem: tudo segue em uma coluna só. */
-.painel {
+.painel,
+.rolavel {
   display: contents;
 }
 
@@ -878,9 +879,58 @@ input::placeholder {
     grid-row: 2;
   }
 
-  .do-mes > .principal {
-    display: grid;
+  .filtros + .rolavel > .lista {
+    margin-top: -0.75rem;
+  }
+
+  /* Só a lista de gastos rola. O título, a busca e os filtros ficam no lugar. */
+  main.do-mes {
+    padding-bottom: 1.5rem;
+  }
+
+  .situacao + .do-mes {
+    --aviso-no-topo: 1.5rem;
+  }
+
+  .do-mes > .principal,
+  .do-mes .principal .painel {
+    display: flex;
+    flex-direction: column;
     gap: 1rem;
+    min-height: 0;
+  }
+
+  .do-mes > .principal {
+    position: sticky;
+    top: 5.5rem;
+    max-height: max(20rem, calc(100dvh - 8rem - var(--aviso-no-topo, 0rem)));
+  }
+
+  /* As sobras dos lados deixam a barra fora dos valores e o contorno do foco inteiro. */
+  .do-mes .rolavel {
+    display: grid;
+    gap: 1.5rem;
+    align-content: start;
+    min-height: 0;
+    padding-inline: 0.375rem 1rem;
+    margin-inline: -0.375rem -1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--coluna) transparent;
+    scrollbar-width: thin;
+    /* Uma sombra na borda enquanto houver mais para ver. As duas primeiras camadas
+       rolam com a lista e cobrem a sombra quando ela chega ao fim. O recuo de 1px
+       evita um fio na borda, porque o navegador arredonda cada camada de um jeito. */
+    background:
+      linear-gradient(var(--fundo) 40%, transparent) top / 100% 2.5rem local,
+      linear-gradient(transparent, var(--fundo) 60%) bottom / 100% 2.5rem local,
+      linear-gradient(var(--trilho), transparent) 0 1px / 100% 1rem scroll,
+      linear-gradient(transparent, var(--trilho)) 0 calc(100% - 1px) / 100% 1rem scroll;
+    background-repeat: no-repeat;
+  }
+
+  .do-mes .rolavel > .lista {
+    margin-top: 0;
   }
 
   .comparar {
@@ -921,10 +971,6 @@ input::placeholder {
   .atalhos {
     justify-content: flex-start;
     column-gap: 1.5rem;
-  }
-
-  .filtros + .lista {
-    margin-top: -0.75rem;
   }
 
   nav .botao {
