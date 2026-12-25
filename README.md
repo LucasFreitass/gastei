@@ -6,11 +6,13 @@ App para saber, no meio do mês, quanto já gastei e o que ainda falta pagar, se
 
 [![Verificar](https://github.com/LucasFreitass/gastei/actions/workflows/verificar.yml/badge.svg)](https://github.com/LucasFreitass/gastei/actions/workflows/verificar.yml)
 
-<img src="docs/assets/app.png" alt="Tela do mês nos modos claro e escuro: total gasto, ritmo do dia a dia em relação ao limite e contas do mês com o botão Paguei">
+**[Abrir a demonstração](https://gastei.lucasfreitass.workers.dev/?demo)**: o app de verdade, com dados inventados e sem conta. Funciona no celular e no computador, e tudo recomeça a cada visita.
+
+<img src="docs/assets/app.png" alt="Três telas no celular: o mês, com o total e o ritmo em relação ao limite; o formulário de anotar um gasto; e, no modo escuro, os gastos por categoria">
 
 <img src="docs/assets/computador.png" alt="A mesma tela em um computador, em três colunas: o total e o limite, as contas do mês e a lista de gastos com busca">
 
-> **Em construção.** Já dá para controlar contas, anotar gastos à mão e importar a fatura do cartão, com ou sem internet. A automação do iPhone e os avisos estão em teste. Veja o [andamento](#andamento).
+> **Em uso, com duas partes em teste.** O app já controla contas e entradas, importa a fatura do cartão e funciona no celular e no computador, com ou sem internet. A automação do iPhone e os avisos esperam o primeiro uso real. Veja o [andamento](#andamento).
 
 ## O problema
 
@@ -25,10 +27,13 @@ O Gastei parte de duas ideias:
 
 | Recurso | Como funciona | Etapa |
 |---|---|---|
-| Total do mês | Soma contas fixas, parcelas e dia a dia. Uma régua compara o gasto com o ponto do mês em que você está. | 1 |
-| Contas a pagar | Valor, vencimento, uma cor para achar rápido e um toque em "Paguei". O que vence no começo do mês fecha o mês anterior. | 1 |
+| Total do mês | Soma contas fixas, parcelas e dia a dia, sem contar a fatura de novo. | 1 |
+| Limite do dia a dia | Você escolhe quanto quer gastar por mês fora do que é fixo. Uma régua compara o gasto com o ponto do mês em que você está. | 1 |
+| Contas a pagar | Contas fixas, parcelamentos e faturas, com vencimento, uma cor para achar rápido e um toque em "Paguei". O que vence no começo do mês fecha o mês anterior. | 1 |
+| Onde gastei | Todos os gastos do mês, com busca e grupos por dia, categoria ou loja. | 1 |
 | Entradas | Salário, parcelas e extras do mês, com quanto sobra depois dos gastos. O app calcula a parte que você separa de cada entrada e cria a conta. | Extra |
 | Gasto manual | Valor e categoria, para Pix, dinheiro ou o que escapar. | 1 |
+| Sem internet | O app abre e anota normalmente. As mudanças são enviadas quando a conexão volta e aparecem nos outros aparelhos. | 1 |
 | Importação da fatura | Lê Excel, CSV e PDF no próprio aparelho, com a fatura aberta ou fechada. Você confere o que é novo antes de gravar. | 2 |
 | Compras da fatura | Toque na fatura para ver cada compra dela, com busca e grupos. | Extra |
 | Gasto dividido | O total do mês conta só a sua parte. O app lista quem ainda vai devolver. | Extra |
@@ -127,7 +132,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 - [ ] **Etapa 3:** automação do iPhone
 - [ ] **Etapa 4:** avisos de vencimento e de limite
 - [x] **Etapa 5:** versão para computador
-- [ ] Publicação do app e da demonstração
+- [x] Publicação do app e da demonstração
 
 O detalhe de cada etapa está nas [issues](https://github.com/LucasFreitass/gastei/issues).
 

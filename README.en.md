@@ -6,11 +6,13 @@ An app that tells me, halfway through the month, how much I have already spent a
 
 [![Verificar](https://github.com/LucasFreitass/gastei/actions/workflows/verificar.yml/badge.svg)](https://github.com/LucasFreitass/gastei/actions/workflows/verificar.yml)
 
-<img src="docs/assets/app.png" alt="Month screen in light and dark mode: total spent, everyday spending against the limit, and the month's bills with a Paid button">
+**[Open the demo](https://gastei.lucasfreitass.workers.dev/?demo)**: the real app, in Portuguese, with made-up data and no account. It works on phones and computers, and everything resets on each visit.
+
+<img src="docs/assets/app.png" alt="Three phone screens: the month, with the total and spending against the limit; the form to log an expense; and, in dark mode, expenses by category">
 
 <img src="docs/assets/computador.png" alt="The same screen on a computer, in three columns: total and limit, bills of the month, and the expense list with search">
 
-> **Work in progress.** Bills, manual expenses and card statement import already work, online or offline. The iPhone automation and the alerts are being tested. See the [status](#status).
+> **In use, with two parts still being tested.** The app already tracks bills and income, imports card statements and works on phones and computers, online or offline. The iPhone automation and the alerts are waiting for their first real use. See the [status](#status).
 
 ## The problem
 
@@ -25,10 +27,13 @@ Gastei starts from two ideas:
 
 | Feature | How it works | Stage |
 |---|---|---|
-| Month total | Adds up fixed bills, installments and everyday spending. A ruler compares spending with how far into the month you are. | 1 |
-| Bills | Amount, due date, a color to spot each one and one tap on "Paguei" (paid). Bills due early in a month close the previous one. | 1 |
+| Month total | Adds up fixed bills, installments and everyday spending, without counting the card statement twice. | 1 |
+| Everyday limit | You choose how much to spend per month beyond what is fixed. A ruler compares spending with how far into the month you are. | 1 |
+| Bills | Fixed bills, installment plans and card statements, with the due date, a color to spot each one and one tap on "Paguei" (paid). Bills due early in a month close the previous one. | 1 |
+| Where I spent | Every expense of the month, with search and grouping by day, category or store. | 1 |
 | Income | Salary, installments and one-off income, with what is left after spending. The app works out the share you set aside from each one and creates the bill. | Extra |
 | Manual entry | Amount and category, for bank transfers, cash or anything that slips through. | 1 |
+| Offline use | The app opens and records as usual. Changes are sent once the connection is back and show up on your other devices. | 1 |
 | Statement import | Reads Excel, CSV and PDF on the device itself, from open or closed statements. You review what is new before saving. | 2 |
 | Statement purchases | Tap a statement to see every purchase in it, with search and grouping. | Extra |
 | Split expenses | The month total only counts your share. The app lists who still has to pay you back. | Extra |
@@ -127,7 +132,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 - [ ] **Stage 3:** iPhone automation
 - [ ] **Stage 4:** due date and limit alerts
 - [x] **Stage 5:** desktop version
-- [ ] Publish the app and the demo
+- [x] Publish the app and the demo
 
 Each stage is described in the [issues](https://github.com/LucasFreitass/gastei/issues).
 
