@@ -3,5 +3,7 @@
   "name": "gastei",
   "compatibility_date": "2026-12-23",
   // Só arquivos estáticos: os dados vão direto do aparelho para o Supabase.
-  "assets": { "directory": "./dist" }
+  "assets": { "directory": "./dist" },
+  // Cada branch ganha uma prévia com endereço próprio. Sem este bloco, a verificação falha.
+  "previews": {}
 }
