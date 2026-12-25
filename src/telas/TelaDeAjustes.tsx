@@ -24,7 +24,18 @@ export function TelaDeAjustes() {
       </nav>
       <h1>Ajustes</h1>
       <Formulario ajustes={lido.ajustes} />
-      {!emDemonstracao && lido.sessao && <Conta email={lido.sessao.email} />}
+      {!emDemonstracao && lido.sessao && (
+        <>
+          <section>
+            <h2>Automação do iPhone</h2>
+            <p className="apoio">Anota a compra no cartão na hora, com o app fechado.</p>
+            <Link href="/automacao" className="atalho">
+              Configurar
+            </Link>
+          </section>
+          <Conta email={lido.sessao.email} />
+        </>
+      )}
     </main>
   )
 }

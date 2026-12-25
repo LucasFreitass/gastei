@@ -46,15 +46,22 @@ export async function sair(): Promise<void> {
   await cliente?.auth.signOut({ scope: 'local' })
 }
 
-export const nuvem: Nuvem = {
-  async sincronizar(mudancas) {
-    const { data: conta } = await exigirCliente().auth.getSession()
-    if (!conta.session) throw navigator.onLine ? semConta() : semRede()
+/** Para onde o atalho do iPhone envia, com a chave pública do servidor. */
+export const envioDoAtalho = { endereco: `${endereco}/rest/v1/rpc/anotar`, apikey: chave ?? '' }
 
-    const pedido = exigirCliente().rpc('sincronizar', { p_mudancas: mudancas })
-    const { data, error, status } = await pedido
-    if (!error) return data as Estado
-    if (status === 0) throw semRede()
-    throw status === 401 ? semConta() : semResposta()
-  },
+/** Cria a chave da automação. A anterior, se existir, para de valer. */
+export const criarChave = () => pedir<string>('criar_chave')
+
+async function pedir<T>(funcao: string, dados?: object): Promise<T> {
+  const { data: conta } = await exigirCliente().auth.getSession()
+  if (!conta.session) throw navigator.onLine ? semConta() : semRede()
+
+  const { data, error, status } = await exigirCliente().rpc(funcao, dados)
+  if (!error) return data as T
+  if (status === 0) throw semRede()
+  throw status === 401 ? semConta() : semResposta()
+}
+
+export const nuvem: Nuvem = {
+  sincronizar: (mudancas) => pedir<Estado>('sincronizar', { p_mudancas: mudancas }),
 }

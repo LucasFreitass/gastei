@@ -87,6 +87,20 @@ export interface Ajustes {
   nomes: Partial<Record<Categoria, string>>
 }
 
+/** O texto de uma compra que a automação do iPhone entregou. */
+export interface Recebido {
+  id: string
+  texto: string
+  /** Data e hora, como o banco de dados escreve. */
+  recebidoEm: string
+}
+
+/** A chave da automação. O texto dela só aparece quando é criada. */
+export interface Chave {
+  criadaEm: string
+  usadaEm: string | null
+}
+
 /** Uma compra lida da fatura do cartão. */
 export interface LinhaDaFatura {
   data: Data

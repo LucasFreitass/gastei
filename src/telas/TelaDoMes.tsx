@@ -5,11 +5,11 @@ import { FormularioDeConta } from '../componentes/FormularioDeConta.tsx'
 import { FormularioDeGasto } from '../componentes/FormularioDeGasto.tsx'
 import { banco } from '../dados/atual.ts'
 import { desfazerPagamento, pagar } from '../dados/contas.ts'
-import { diaEMes, mesDe, nomeDoMes, parteDoMes, somarMeses } from '../dominio/datas.ts'
+import { diaEHora, diaEMes, mesDe, nomeDoMes, parteDoMes, somarMeses } from '../dominio/datas.ts'
 import { formatar } from '../dominio/dinheiro.ts'
 import type { Aviso } from '../dominio/mes.ts'
-import type { Centavos, ContaDoMes, Data, Mes } from '../dominio/tipos.ts'
-import { useHoje, useMes } from '../ganchos.ts'
+import type { Centavos, ContaDoMes, Data, Mes, Recebido } from '../dominio/tipos.ts'
+import { useHoje, useMes, useRecebidos } from '../ganchos.ts'
 
 const RECADO: Record<Aviso, string> = {
   tranquilo: 'Dentro do limite no dia a dia',
@@ -17,7 +17,11 @@ const RECADO: Record<Aviso, string> = {
   estourou: 'Passou do limite no dia a dia',
 }
 
-type Aberta = { folha: 'gasto' | 'nova-conta' } | { folha: 'conta'; conta: ContaDoMes } | null
+type Aberta =
+  | { folha: 'gasto' | 'nova-conta' }
+  | { folha: 'conta'; conta: ContaDoMes }
+  | { folha: 'conferir'; recebido: Recebido }
+  | null
 
 export function TelaDoMes({ mes }: { mes: Mes }) {
   const hoje = useHoje()
@@ -62,6 +66,9 @@ export function TelaDoMes({ mes }: { mes: Mes }) {
           </div>
         </section>
 
+        {mesDe(hoje) === mes && (
+          <ParaConferir aoAbrir={(recebido) => setAberta({ folha: 'conferir', recebido })} />
+        )}
         {mesDe(hoje) === mes && <FaltaDoMesAnterior mes={mes} hoje={hoje} />}
 
         {limiteDiaADia !== null && resumo.aviso !== null ? (
@@ -119,6 +126,9 @@ export function TelaDoMes({ mes }: { mes: Mes }) {
       </div>
 
       {aberta?.folha === 'gasto' && <FormularioDeGasto aoFechar={fechar} />}
+      {aberta?.folha === 'conferir' && (
+        <FormularioDeGasto recebido={aberta.recebido} aoFechar={fechar} />
+      )}
       {aberta?.folha === 'nova-conta' && <FormularioDeConta mes={mes} aoFechar={fechar} />}
       {aberta?.folha === 'conta' && (
         <FolhaDaConta conta={aberta.conta} mes={mes} aoFechar={fechar} />
@@ -162,6 +172,28 @@ function Regua(props: { usado: Centavos; limite: Centavos; hoje: Data | null }) 
         {formatar(usado)} de {formatar(limite)}
       </p>
     </>
+  )
+}
+
+/** O que a automação entregou e o app não soube ler. Nada some sem a pessoa ver. */
+function ParaConferir({ aoAbrir }: { aoAbrir: (recebido: Recebido) => void }) {
+  const recebidos = useRecebidos()
+  if (recebidos.length === 0) return null
+  return (
+    <section aria-labelledby="titulo-conferir">
+      <h2 id="titulo-conferir">Para conferir</h2>
+      <p className="apoio">Chegou pela automação, mas não deu para anotar sozinho.</p>
+      <ul className="lista">
+        {recebidos.map((recebido) => (
+          <li key={recebido.id}>
+            <button type="button" className="nome" onClick={() => aoAbrir(recebido)}>
+              {recebido.texto}
+              <small>{diaEHora(recebido.recebidoEm)}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

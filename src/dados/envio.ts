@@ -34,6 +34,8 @@ export async function enviarAgora(): Promise<void> {
   let falha: FalhaNaNuvem | null = null
   try {
     await sincronizar(nuvem, banco)
+    // As compras da automação viram gastos na chegada e precisam voltar à nuvem.
+    if ((await banco.pendencias.count()) > 0) repetir = true
   } catch (erro) {
     falha =
       erro instanceof FalhaNaNuvem

@@ -1,11 +1,14 @@
-import type { Ajustes, Conta, Gasto, Registro } from '../dominio/tipos.ts'
+import type { Ajustes, Chave, Conta, Gasto, Recebido, Registro } from '../dominio/tipos.ts'
 import { aplicar, type Banco, type Mudanca, UNICA } from './banco.ts'
+import { anotarRecebidos } from './recebidos.ts'
 
 export interface Estado {
   contas: Conta[]
   registros: Registro[]
   gastos: Gasto[]
   ajustes: Ajustes | null
+  recebidos: Recebido[]
+  chave: Chave | null
 }
 
 export interface Nuvem {
@@ -17,7 +20,8 @@ export interface Nuvem {
  * Envia a fila e troca a cópia local pelo que está na nuvem.
  *
  * O que a pessoa anotou enquanto o envio estava no ar é reaplicado por cima da
- * resposta, para não sumir da tela, e segue na fila para a próxima vez.
+ * resposta, para não sumir da tela, e segue na fila para a próxima vez. As
+ * compras que a automação entregou viram gastos e entram na mesma fila.
  */
 export async function sincronizar(nuvem: Nuvem, banco: Banco): Promise<void> {
   const enviadas = await banco.pendencias.orderBy('ordem').toArray()
@@ -25,16 +29,20 @@ export async function sincronizar(nuvem: Nuvem, banco: Banco): Promise<void> {
 
   await banco.transaction('rw', banco.tables, async () => {
     await banco.pendencias.bulkDelete(enviadas.map(({ ordem }) => ordem as number))
-    const { contas, registros, gastos, ajustes } = banco
-    await Promise.all([contas.clear(), registros.clear(), gastos.clear(), ajustes.clear()])
+    const { contas, registros, gastos, ajustes, recebidos, chave } = banco
+    const copias = [contas, registros, gastos, ajustes, recebidos, chave]
+    await Promise.all(copias.map((tabela) => tabela.clear()))
     await contas.bulkPut(estado.contas)
     await registros.bulkPut(estado.registros)
     await gastos.bulkPut(estado.gastos)
+    await recebidos.bulkPut(estado.recebidos)
     if (estado.ajustes) await ajustes.put(estado.ajustes, UNICA)
+    if (estado.chave) await chave.put(estado.chave, UNICA)
 
     for (const { mudanca } of await banco.pendencias.orderBy('ordem').toArray()) {
       await aplicar(banco, mudanca)
     }
+    await anotarRecebidos(banco)
     const sessao = await banco.sessao.get(UNICA)
     if (sessao) await banco.sessao.put({ ...sessao, ultimaSincronia: Date.now() }, UNICA)
   })

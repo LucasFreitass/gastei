@@ -1,3 +1,4 @@
+import { emTitulo } from '../dominio/nomes.ts'
 import cidades from './cidades.txt?raw'
 
 /** A fatura corta o nome da cidade neste tamanho. */
@@ -43,17 +44,6 @@ function tirarComecoDe(cidade: string, nome: string): string {
   }
   return nome
 }
-
-const PEQUENAS = new Set(['de', 'da', 'do', 'das', 'dos', 'e'])
-
-const emTitulo = (nome: string) =>
-  nome
-    .toLowerCase()
-    .replace(/(^|[\s*=-])(\p{L}+)/gu, (_, antes: string, palavra: string) =>
-      antes === ' ' && PEQUENAS.has(palavra)
-        ? antes + palavra
-        : antes + palavra.charAt(0).toUpperCase() + palavra.slice(1),
-    )
 
 /** O nome da loja como uma pessoa escreveria, sem a cidade e sem gritar. */
 export function limparLoja(nome: string, cidade?: string): string {

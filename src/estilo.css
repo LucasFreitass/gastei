@@ -400,6 +400,28 @@ select {
   text-underline-offset: 0.25em;
 }
 
+/* Automação */
+
+.passo {
+  display: grid;
+  gap: 1rem;
+}
+
+.chave {
+  padding: 0.875rem;
+  border: 1.5px solid var(--trilho);
+  border-radius: 0.625rem;
+  background: var(--cartao);
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+
+blockquote {
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--marca);
+  overflow-wrap: anywhere;
+}
+
 /* Ações e avisos */
 
 .botao {

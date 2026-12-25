@@ -60,4 +60,11 @@ export function nomeDoMes(mes: Mes, hoje: Data): string {
 /** "quinta-feira, 14". */
 export const diaDaSemana = escrever({ weekday: 'long', day: 'numeric' })
 
+/** "10/01, às 12:30", no fuso do aparelho. */
+export function diaEHora(momento: string): string {
+  const quando = new Date(momento)
+  const hora = `${doisDigitos(quando.getHours())}:${doisDigitos(quando.getMinutes())}`
+  return `${diaEMes(diaDeHoje(quando))}, às ${hora}`
+}
+
 export const diaEMes = (data: Data): string => `${data.slice(8, 10)}/${data.slice(5, 7)}`

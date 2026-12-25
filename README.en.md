@@ -8,7 +8,7 @@ An app that tells me, halfway through the month, how much I have already spent a
 
 <img src="docs/assets/app.png" alt="Month screen in light and dark mode: total spent, everyday spending against the limit, and the month's bills with a Paid button">
 
-> **Work in progress.** Bills, manual expenses and card statement import already work, online or offline. The iPhone automation comes next. See the [status](#status).
+> **Work in progress.** Bills, manual expenses and card statement import already work, online or offline. The iPhone automation is being tested. See the [status](#status).
 
 ## The problem
 
@@ -27,7 +27,7 @@ Gastei starts from two ideas:
 | Bills | Amount, due date and one tap on "Paguei" (paid). Bills due early in a month close the previous one. | 1 |
 | Manual entry | Amount and category, for bank transfers, cash or anything that slips through. | 1 |
 | Statement import | Reads Excel, CSV and PDF on the device itself, from open or closed statements. You review what is new before saving. | 2 |
-| iPhone automation | A card purchase is recorded right away, with the app closed. | 3 |
+| [iPhone automation](docs/automacao.md) | A card purchase is recorded right away, with the app closed. Anything it cannot read waits for your review. | 3 |
 | Alerts | Due date reminders, and warnings at 80% and 100% of the limit. | 4 |
 | Desktop version | The same address adapts to a wide screen on its own. | 5 |
 
@@ -46,7 +46,7 @@ The code is in [`conciliacao.ts`](src/dominio/conciliacao.ts) and the cases are 
 
 ```mermaid
 flowchart LR
-  Shortcut[iPhone automation] -. stage 3 .-> PG[(Postgres)]
+  Shortcut[iPhone automation] -- add only --> PG[(Postgres)]
   subgraph Installed app
     UI[React screens] --> Rules[Domain rules]
     UI <--> Copy[(Local copy)]

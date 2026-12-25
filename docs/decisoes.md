@@ -68,9 +68,23 @@ O app reconhece a loja por palavras do nome. Quando a pessoa corrige, a correç�
 
 É o contrário do [Repete](https://github.com/LucasFreitass/repete), em que o aparelho é a fonte principal, porque lá tudo nasce dentro do app.
 
-## 7. A chave da automação só adiciona gastos (planejado)
+## 7. A chave da automação só adiciona gastos
 
 A chave fica guardada em um atalho do iPhone, fora do app. Se vazar, permite no máximo criar gastos falsos: não lê, não altera e pode ser trocada sem mexer no login.
+
+O banco guarda só o resumo da chave, então nem quem lê o banco consegue usá-la. Ela aparece uma vez, quando é criada. Há também um limite de textos esperando, para uma chave vazada não encher o banco.
+
+### O servidor guarda o texto, e o app decide
+
+O atalho manda só o texto do aviso, como "R$ 23,45 em Padaria". O servidor não tenta entender. Ao abrir, o app lê os textos que chegaram, anota os que reconhece e mostra os outros em "Para conferir".
+
+**Motivo:** o atalho fica com uma ação só, difícil de errar. A leitura e as categorias continuam em um lugar só, com testes, e melhoram a cada versão sem mexer no iPhone. Um aviso com outro formato espera a pessoa, em vez de sumir ou virar um gasto errado.
+
+**Custo:** o gasto só é classificado quando o app abre.
+
+### O mesmo envio duas vezes
+
+O mesmo texto com menos de um minuto entre os envios entra uma vez só. Duas compras iguais, com mais tempo entre elas, são duas. Se dois aparelhos lerem o mesmo texto ao mesmo tempo, o gasto é um só, porque usa o identificador do texto.
 
 ## 8. Nenhum dado real no repositório
 
