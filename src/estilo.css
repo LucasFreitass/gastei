@@ -268,7 +268,7 @@ dd {
 
 .lista li {
   display: flex;
-  gap: 0.875rem;
+  gap: 0.75rem;
   align-items: center;
   min-height: 3.75rem;
   border-top: 1px solid var(--trilho);
@@ -293,6 +293,72 @@ dd {
   white-space: nowrap;
 }
 
+/* Selo das contas. As cores são iguais nos dois modos, e a letra sempre contrasta. */
+
+.selo {
+  display: grid;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--trilho);
+  color: var(--tinta);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  place-items: center;
+}
+
+.selo[data-cor] {
+  color: #ffffff;
+}
+
+.selo[data-cor="laranja"] {
+  background: #f57c1f;
+  color: #141a26;
+}
+
+.selo[data-cor="amarelo"] {
+  background: #f5c518;
+  color: #141a26;
+}
+
+.selo[data-cor="verde"] {
+  background: #1a7f45;
+}
+
+.selo[data-cor="azul"] {
+  background: #1f5fd6;
+}
+
+.selo[data-cor="roxo"] {
+  background: #7d2ae8;
+}
+
+.selo[data-cor="rosa"] {
+  background: #cf2b78;
+}
+
+.selo[data-cor="vermelho"] {
+  background: #c62828;
+}
+
+.lista .selo {
+  margin-right: -0.25rem;
+}
+
+/* Em uma tela muito estreita, o nome precisa mais do espaço. */
+@media (max-width: 22rem) {
+  .lista .selo {
+    display: none;
+  }
+}
+
+.com-selo {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+}
+
 [data-paga="true"] .valor {
   color: var(--apoio);
 }
@@ -302,7 +368,7 @@ dd {
 }
 
 .pagar {
-  width: 5.25rem;
+  width: 5rem;
   min-height: 2.75rem;
   border-radius: 0.625rem;
   background: var(--tinta);
@@ -652,7 +718,7 @@ input::placeholder {
   font-size: 0.9375rem;
 }
 
-.escolha input:checked + span {
+.escolha input:checked + span:not(.selo) {
   background: var(--tinta);
   box-shadow: none;
   color: var(--fundo);
@@ -661,6 +727,27 @@ input::placeholder {
 
 .escolha input:focus-visible + span {
   outline: 3px solid var(--apoio);
+  outline-offset: 2px;
+}
+
+.cores {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 2.5rem));
+  justify-content: space-between;
+}
+
+.cores .selo {
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: none;
+  aspect-ratio: 1;
+}
+
+.escolha.cores input:checked + .selo {
+  outline: 3px solid var(--tinta);
   outline-offset: 2px;
 }
 

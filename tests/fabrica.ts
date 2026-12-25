@@ -26,6 +26,7 @@ export function conta(dados: Partial<Conta> = {}): Conta {
     desde: '2027-01',
     ate: null,
     parcelas: null,
+    cor: null,
     ...dados,
   }
 }
@@ -39,6 +40,7 @@ export function contaDoMes(dados: Partial<ContaDoMes> = {}): ContaDoMes {
     vencimento: '2027-01-10',
     pagaEm: null,
     parcela: null,
+    cor: null,
     ...dados,
   }
 }

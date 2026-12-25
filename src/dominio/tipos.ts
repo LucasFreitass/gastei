@@ -65,6 +65,11 @@ export interface Gasto {
   divisao: Divisao | null
 }
 
+/** As cores que uma conta pode ter. Os tons ficam no estilo. */
+export const CORES = ['laranja', 'amarelo', 'verde', 'azul', 'roxo', 'rosa', 'vermelho'] as const
+
+export type Cor = (typeof CORES)[number]
+
 /** Conta que se repete todo mês. */
 export interface Conta {
   id: string
@@ -80,6 +85,7 @@ export interface Conta {
   ate: Mes | null
   /** Total de parcelas, quando a conta é um parcelamento como o do carro. */
   parcelas: number | null
+  cor: Cor | null
 }
 
 /** O que uma conta teve de próprio em um mês: o valor e o pagamento. */
@@ -100,6 +106,7 @@ export interface ContaDoMes {
   vencimento: Data
   pagaEm: Data | null
   parcela: Parcela | null
+  cor: Cor | null
 }
 
 /** O total de um mês anterior ao app, sem detalhe. */

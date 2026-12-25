@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, Redirect } from 'wouter'
 import { FolhaDaConta } from '../componentes/FolhaDaConta.tsx'
 import { ListaDeGastos } from '../componentes/ListaDeGastos.tsx'
+import { Selo } from '../componentes/Selo.tsx'
 import { banco } from '../dados/atual.ts'
 import { faturaDe } from '../dominio/contas.ts'
 import { diaEMes, nomeDoMes } from '../dominio/datas.ts'
@@ -35,7 +36,8 @@ function Fatura({ conta, mes }: { conta: ContaDoMes; mes: Mes }) {
 
   const cabecalho = (
     <section>
-      <h1>
+      <h1 className="com-selo">
+        <Selo nome={conta.nome} cor={conta.cor} />
         {conta.nome} em {nomeDoMes(mes, hoje)}
       </h1>
       <p className="total menor">{formatar(conta.valor)}</p>

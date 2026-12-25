@@ -4,6 +4,7 @@ import { FolhaDaConta } from '../componentes/FolhaDaConta.tsx'
 import { FormularioDeConta } from '../componentes/FormularioDeConta.tsx'
 import { FormularioDeGasto } from '../componentes/FormularioDeGasto.tsx'
 import { ParaDevolver } from '../componentes/ParaDevolver.tsx'
+import { Selo } from '../componentes/Selo.tsx'
 import { banco } from '../dados/atual.ts'
 import { desfazerPagamento, pagar } from '../dados/contas.ts'
 import { diaEHora, diaEMes, mesDe, nomeDoMes, parteDoMes, somarMeses } from '../dominio/datas.ts'
@@ -251,12 +252,13 @@ interface PropsLinha {
 }
 
 function LinhaDaConta({ conta, mes, hoje, aoAbrir }: PropsLinha) {
-  const { id, nome, tipo, valor, pagaEm, parcela } = conta
+  const { id, nome, tipo, valor, pagaEm, parcela, cor } = conta
 
   const alternar = () => (pagaEm ? desfazerPagamento(banco, conta) : pagar(banco, conta, hoje))
 
   return (
     <li data-paga={pagaEm !== null} data-atrasada={!pagaEm && conta.vencimento < hoje}>
+      <Selo nome={nome} cor={cor} />
       {tipo === 'fatura' ? (
         <Link href={`/${mes}/fatura/${id}`} className="nome">
           {nome}

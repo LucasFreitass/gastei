@@ -24,7 +24,7 @@ O Gastei parte de duas ideias:
 | Recurso | Como funciona | Etapa |
 |---|---|---|
 | Total do mês | Soma contas fixas, parcelas e dia a dia. Uma régua compara o gasto com o ponto do mês em que você está. | 1 |
-| Contas a pagar | Valor, vencimento e um toque em "Paguei". O que vence no começo do mês fecha o mês anterior. | 1 |
+| Contas a pagar | Valor, vencimento, uma cor para achar rápido e um toque em "Paguei". O que vence no começo do mês fecha o mês anterior. | 1 |
 | Gasto manual | Valor e categoria, para Pix, dinheiro ou o que escapar. | 1 |
 | Importação da fatura | Lê Excel, CSV e PDF no próprio aparelho, com a fatura aberta ou fechada. Você confere o que é novo antes de gravar. | 2 |
 | Compras da fatura | Toque na fatura para ver cada compra dela, com busca e grupos. | Extra |

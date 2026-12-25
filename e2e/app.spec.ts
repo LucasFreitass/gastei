@@ -65,6 +65,25 @@ test('conta fixa, pagamento e valor de um mês só', async ({ page }) => {
   await expect(total(page)).toHaveText(/1\.350,00/)
 })
 
+test('a cor da conta aparece na lista e pode ser tirada', async ({ page }) => {
+  await entrar(page, emailDe())
+  await criarConta(page, 'Fatura do Sol', '10,00', '20')
+  const selo = page.locator('.lista .selo')
+  await expect(selo).toHaveText('S')
+  const escolher = async (cor: string) => {
+    await page.getByRole('button', { name: /^Fatura do Sol/ }).click()
+    await page.getByRole('button', { name: 'Editar a conta em todos os meses' }).click()
+    await page.getByRole('radio', { name: cor }).check()
+    await page.getByRole('button', { name: 'Salvar conta' }).click()
+  }
+  await escolher('laranja')
+  await expect(selo).toHaveCSS('background-color', 'rgb(245, 124, 31)')
+  await page.reload()
+  await expect(selo).toHaveAttribute('data-cor', 'laranja')
+  await escolher('sem cor')
+  await expect(selo).not.toHaveAttribute('data-cor')
+})
+
 test('no começo do mês, avisa o que falta pagar do mês que passou', async ({ page }) => {
   await entrar(page, emailDe())
   await page.getByRole('link', { name: 'Ir para dezembro' }).click()
