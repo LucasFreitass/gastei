@@ -24,7 +24,7 @@ Gastei starts from two ideas:
 | Feature | How it works | Stage |
 |---|---|---|
 | Month total | Adds up fixed bills, installments and everyday spending. A ruler compares spending with how far into the month you are. | 1 |
-| Bills | Amount, due date and one tap on "Paguei" (paid). Bills due early in a month close the previous one. | 1 |
+| Bills | Amount, due date, a color to spot each one and one tap on "Paguei" (paid). Bills due early in a month close the previous one. | 1 |
 | Manual entry | Amount and category, for bank transfers, cash or anything that slips through. | 1 |
 | Statement import | Reads Excel, CSV and PDF on the device itself, from open or closed statements. You review what is new before saving. | 2 |
 | Statement purchases | Tap a statement to see every purchase in it, with search and grouping. | Extra |

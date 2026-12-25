@@ -29,7 +29,7 @@ const gravarConta = (dados: Conta): Mudanca => ({ tabela: 'contas', acao: 'grava
 
 describe('cópia no aparelho e nuvem', () => {
   test('o que um aparelho anota aparece igual no outro', async () => {
-    const moto = conta({ nome: 'Moto', ate: '2029-03', parcelas: 36 })
+    const moto = conta({ nome: 'Moto', ate: '2029-03', parcelas: 36, cor: 'roxo' })
     const compra = gasto({
       categoria: 'Roupas',
       parcela: { numero: 2, total: 3 },
@@ -68,6 +68,16 @@ describe('cópia no aparelho e nuvem', () => {
       { tabela: 'ajustes', acao: 'gravar', dados: antigos as Ajustes },
     ])
     expect(estado.ajustes).toEqual({ limiteDiaADia: 7000, nomes: {}, avisos })
+  })
+
+  test('uma versão antiga do app não apaga a cor da conta, mas a pessoa apaga', async () => {
+    const azul = conta({ cor: 'azul' })
+    const { cor: _, ...antiga } = { ...azul, valor: 5 }
+    await nuvem.sincronizar([gravarConta(azul)])
+    const depois = await nuvem.sincronizar([gravarConta(antiga as Conta)])
+    expect(depois.contas).toEqual([{ ...azul, valor: 5 }])
+    const semCor = await nuvem.sincronizar([gravarConta({ ...azul, cor: null })])
+    expect(semCor.contas).toEqual([{ ...azul, cor: null }])
   })
 
   test('sem internet, o gasto fica na tela e na fila', async () => {

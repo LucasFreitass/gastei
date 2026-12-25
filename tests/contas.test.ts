@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { contasDoMes, mesDaUltimaParcela, mesQueFecha } from '../src/dominio/contas.ts'
+import { inicial } from '../src/dominio/nomes.ts'
 import { conta } from './fabrica.ts'
 
 test.each([
@@ -59,4 +60,15 @@ test('conta as parcelas até a última', () => {
   expect(parcela('2026-12')).toEqual({ numero: 10, total: 36 })
   expect(parcela('2029-02')).toEqual({ numero: 36, total: 36 })
   expect(parcela('2029-03')).toBeUndefined()
+})
+
+test.each([
+  ['Fatura do Azul', 'A'],
+  ['Cartão Sol', 'S'],
+  ['internet', 'I'],
+  ['Fatura do cartão', 'F'],
+  ['água', 'Á'],
+  ['  ', ''],
+])('a inicial de "%s" é "%s"', (nome, letra) => {
+  expect(inicial(nome)).toBe(letra)
 })

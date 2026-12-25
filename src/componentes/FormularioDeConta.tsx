@@ -7,6 +7,7 @@ import type { Conta, Mes } from '../dominio/tipos.ts'
 import { useHoje } from '../ganchos.ts'
 import { Campo, CampoDeValor, Erro, Escolha, SEM_VALOR } from './Campos.tsx'
 import { Confirmar, Folha } from './Folha.tsx'
+import { EscolhaDeCor } from './Selo.tsx'
 
 const TIPOS: { valor: Conta['tipo']; texto: string }[] = [
   { valor: 'fixa', texto: 'Conta fixa' },
@@ -29,6 +30,7 @@ export function FormularioDeConta({ conta, mes, aoFechar }: Props) {
   const [parcelada, setParcelada] = useState(parcelaAtual !== null)
   const [numero, setNumero] = useState(String(parcelaAtual?.numero ?? 1))
   const [total, setTotal] = useState(String(parcelaAtual?.total ?? ''))
+  const [cor, setCor] = useState(conta?.cor ?? null)
   const [erro, setErro] = useState('')
   const [confirmando, setConfirmando] = useState<'encerrar' | 'apagar' | null>(null)
   const esteMes = nomeDoMes(mes, useHoje())
@@ -60,6 +62,7 @@ export function FormularioDeConta({ conta, mes, aoFechar }: Props) {
             ? null
             : (conta?.ate ?? null),
         parcelas: parcelada ? parcela.total : null,
+        cor,
       },
     })
     aoFechar()
@@ -172,6 +175,7 @@ export function FormularioDeConta({ conta, mes, aoFechar }: Props) {
             />
           </div>
         )}
+        <EscolhaDeCor nome={nome} cor={cor} aoEscolher={setCor} />
         <Erro>{erro}</Erro>
         <button type="submit" className="botao">
           Salvar conta

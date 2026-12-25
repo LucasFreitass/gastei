@@ -3,6 +3,7 @@ import { somar } from '../dominio/dinheiro.ts'
 import {
   type CategoriaDoApp,
   type Conta,
+  type Cor,
   type Data,
   type Gasto,
   type Meio,
@@ -14,12 +15,12 @@ import { type Banco, esvaziar, UNICA } from './banco.ts'
 
 /** Dados inventados da demonstração, sempre em torno do dia de hoje. */
 
-const CONTAS: [nome: string, valor: number, dia: number][] = [
-  ['Aluguel', 135000, 8],
-  ['Internet', 8990, 10],
-  ['Celular', 4500, 12],
-  ['Energia', 11240, 15],
-  ['Condomínio', 32000, 20],
+const CONTAS: [nome: string, valor: number, dia: number, cor: Cor | null][] = [
+  ['Aluguel', 135000, 8, 'verde'],
+  ['Internet', 8990, 10, null],
+  ['Celular', 4500, 12, null],
+  ['Energia', 11240, 15, 'amarelo'],
+  ['Condomínio', 32000, 20, 'verde'],
 ]
 
 const GASTOS: [dia: number, loja: string, valor: number, categoria: CategoriaDoApp, meio: Meio][] =
@@ -49,7 +50,7 @@ export async function comecarExemplo(banco: Banco, hoje: Data): Promise<void> {
   const anterior = somarMeses(mes, -1)
 
   const contas = CONTAS.map(
-    ([nome, valor, dia]): Conta => ({
+    ([nome, valor, dia, cor]): Conta => ({
       id: crypto.randomUUID(),
       nome,
       tipo: 'fixa',
@@ -58,6 +59,7 @@ export async function comecarExemplo(banco: Banco, hoje: Data): Promise<void> {
       desde: anterior,
       ate: null,
       parcelas: null,
+      cor,
     }),
   )
   const noCartao = GASTOS.filter(([, , , , meio]) => meio === 'cartao')
@@ -71,6 +73,7 @@ export async function comecarExemplo(banco: Banco, hoje: Data): Promise<void> {
     desde: anterior,
     ate: null,
     parcelas: null,
+    cor: 'azul',
   })
 
   const registros = contas.flatMap((conta) =>

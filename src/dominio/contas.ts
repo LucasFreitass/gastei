@@ -44,6 +44,8 @@ export function contasDoMes(contas: Conta[], registros: Registro[], mes: Mes): C
         vencimento: dataNoMes(vence, conta.dia),
         pagaEm: registro?.pagaEm ?? null,
         parcela: parcelaNoMes(conta, vence),
+        // Uma cópia local antiga ainda não tem o campo.
+        cor: conta.cor ?? null,
       }
     })
     .sort((a, b) => a.vencimento.localeCompare(b.vencimento) || a.nome.localeCompare(b.nome))
