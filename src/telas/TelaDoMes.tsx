@@ -3,11 +3,9 @@ import { Link } from 'wouter'
 import { FolhaDaConta } from '../componentes/FolhaDaConta.tsx'
 import { FormularioDeConta } from '../componentes/FormularioDeConta.tsx'
 import { FormularioDeGasto } from '../componentes/FormularioDeGasto.tsx'
+import { LinhaDaConta, prazo } from '../componentes/LinhaDaConta.tsx'
 import { ParaDevolver } from '../componentes/ParaDevolver.tsx'
-import { Selo } from '../componentes/Selo.tsx'
-import { banco } from '../dados/atual.ts'
-import { desfazerPagamento, pagar } from '../dados/contas.ts'
-import { diaEHora, diaEMes, mesDe, nomeDoMes, parteDoMes, somarMeses } from '../dominio/datas.ts'
+import { diaEHora, mesDe, nomeDoMes, parteDoMes, somarMeses } from '../dominio/datas.ts'
 import { formatar } from '../dominio/dinheiro.ts'
 import type { Aviso } from '../dominio/mes.ts'
 import type { Centavos, ContaDoMes, Data, Mes, Recebido } from '../dominio/tipos.ts'
@@ -32,7 +30,8 @@ export function TelaDoMes({ mes }: { mes: Mes }) {
   const fechar = () => setAberta(null)
 
   if (!dados) return null
-  const { contas, resumo, limiteDiaADia, totalAntigo } = dados
+  const { contas, entradas, resumo, limiteDiaADia, totalAntigo } = dados
+  const esperadas = entradas.filter(({ pagaEm, vencimento }) => !pagaEm && vencimento <= hoje)
   const esteMes = nomeDoMes(mes, hoje)
 
   return (
@@ -65,18 +64,37 @@ export function TelaDoMes({ mes }: { mes: Mes }) {
               </div>
             </dl>
           )}
-          <div className="linha">
+          <div className="linha atalhos">
             <Link href={`/${mes}/gastos`} className="atalho">
               Ver onde gastei
             </Link>
             <Link href={`/${mes}/comparar`} className="atalho">
               Comparar meses
             </Link>
+            <Link href={`/${mes}/entradas`} className="atalho">
+              Entradas
+            </Link>
           </div>
         </section>
 
         {mesDe(hoje) === mes && (
           <ParaConferir aoAbrir={(recebido) => setAberta({ folha: 'conferir', recebido })} />
+        )}
+        {esperadas.length > 0 && (
+          <section aria-labelledby="titulo-esperadas">
+            <h2 id="titulo-esperadas">Já recebeu?</h2>
+            <ul className="lista">
+              {esperadas.map((entrada) => (
+                <LinhaDaConta
+                  key={entrada.id}
+                  conta={entrada}
+                  mes={mes}
+                  hoje={hoje}
+                  aoAbrir={() => setAberta({ folha: 'conta', conta: entrada })}
+                />
+              ))}
+            </ul>
+          </section>
         )}
         {mesDe(hoje) === mes && <FaltaDoMesAnterior mes={mes} hoje={hoje} />}
 
@@ -235,55 +253,5 @@ function FaltaDoMesAnterior({ mes, hoje }: { mes: Mes; hoje: Data }) {
         {proxima.nome}: {prazo(proxima, hoje).toLowerCase()}
       </small>
     </Link>
-  )
-}
-
-function prazo({ vencimento, pagaEm }: ContaDoMes, hoje: Data): string {
-  if (pagaEm) return `Paga em ${diaEMes(pagaEm)}`
-  if (vencimento === hoje) return 'Vence hoje'
-  return `${vencimento < hoje ? 'Venceu' : 'Vence'} em ${diaEMes(vencimento)}`
-}
-
-interface PropsLinha {
-  conta: ContaDoMes
-  mes: Mes
-  hoje: Data
-  aoAbrir: () => void
-}
-
-function LinhaDaConta({ conta, mes, hoje, aoAbrir }: PropsLinha) {
-  const { id, nome, tipo, valor, pagaEm, parcela, cor } = conta
-
-  const alternar = () => (pagaEm ? desfazerPagamento(banco, conta) : pagar(banco, conta, hoje))
-
-  return (
-    <li data-paga={pagaEm !== null} data-atrasada={!pagaEm && conta.vencimento < hoje}>
-      <Selo nome={nome} cor={cor} />
-      {tipo === 'fatura' ? (
-        <Link href={`/${mes}/fatura/${id}`} className="nome">
-          {nome}
-          <small>{prazo(conta, hoje)}</small>
-          <small className="sublinhado">Ver compras</small>
-        </Link>
-      ) : (
-        <button type="button" className="nome" onClick={aoAbrir}>
-          {nome}
-          <small>
-            {prazo(conta, hoje)}
-            {parcela && ` · ${parcela.numero} de ${parcela.total}`}
-          </small>
-        </button>
-      )}
-      <span className="valor">{valor > 0 ? formatar(valor) : 'Sem valor'}</span>
-      <button
-        type="button"
-        className="pagar"
-        aria-pressed={pagaEm !== null}
-        aria-label={`Paguei ${nome}`}
-        onClick={() => void alternar()}
-      >
-        {pagaEm ? 'Paga' : 'Paguei'}
-      </button>
-    </li>
   )
 }

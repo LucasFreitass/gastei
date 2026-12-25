@@ -65,6 +65,58 @@ test('conta fixa, pagamento e valor de um mês só', async ({ page }) => {
   await expect(total(page)).toHaveText(/1\.350,00/)
 })
 
+test('entradas: salário, extra e a parte separada, que vira conta', async ({ page }) => {
+  await entrar(page, emailDe())
+  await criarConta(page, 'Aluguel', '1.000,00', '20')
+  await page.getByRole('link', { name: 'Entradas' }).click()
+  await expect(page.getByRole('heading', { name: 'Já recebi em janeiro' })).toBeVisible()
+  await expect(page.getByText('Gastei a mais')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Escolher quanto' }).click()
+  await page.getByLabel('Para quê').fill('Reserva')
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(page.getByText('10% de cada entrada vai para Reserva.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Adicionar entrada' }).click()
+  await page.getByLabel('Nome').fill('Salário')
+  await page.getByLabel('Valor por mês').fill('3.000,00')
+  await page.getByLabel('Cai no dia').fill('14')
+  await page.getByRole('button', { name: 'Salvar entrada' }).click()
+  await expect(page.getByText('Cai hoje')).toBeVisible()
+  await expect(page.getByText(/Falta receber R\$\s3\.000,00/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Adicionar entrada' }).click()
+  await page.getByLabel('Só em janeiro').check()
+  await page.getByLabel('Nome').fill('Venda da bicicleta')
+  await page.getByLabel('Valor', { exact: true }).fill('200,00')
+  await expect(page.getByLabel('Cai no dia')).toHaveValue('14')
+  await expect(page.getByLabel('Já recebi')).toBeChecked()
+  await page.getByRole('button', { name: 'Salvar entrada' }).click()
+  await expect(total(page)).toHaveText(/^R\$\s200,00$/)
+
+  // Na tela do mês, o que já era para ter caído espera um toque.
+  await page.getByRole('link', { name: 'Voltar' }).click()
+  await expect(total(page)).toHaveText(/1\.020,00/)
+  await page.getByRole('button', { name: 'Recebi Salário' }).click()
+  await expect(page.getByRole('heading', { name: 'Já recebeu?' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Paguei Reserva: Salário' })).toBeVisible()
+  await expect(total(page)).toHaveText(/1\.320,00/)
+
+  // Caiu menos que o previsto: a parte separada acompanha.
+  await page.getByRole('link', { name: 'Entradas' }).click()
+  await page.getByRole('button', { name: /^Salário/ }).click()
+  await page.getByLabel('Valor em janeiro').fill('2.000,00')
+  await page.getByRole('button', { name: 'Salvar valor' }).click()
+  await expect(total(page)).toHaveText(/2\.200,00/)
+  await expect(page.locator('dd')).toHaveText([/1\.220,00/, /980,00/])
+  await page.getByRole('button', { name: 'Recebi Salário' }).click()
+  await expect(page.locator('dd')).toHaveText([/1\.020,00/, /820,00/])
+
+  await page.goto('/#/2027-02/entradas')
+  await expect(page.getByRole('button', { name: 'Recebi Salário' })).toBeVisible()
+  await expect(page.getByText('Venda da bicicleta')).toBeHidden()
+})
+
 test('a cor da conta aparece na lista e pode ser tirada', async ({ page }) => {
   await entrar(page, emailDe())
   await criarConta(page, 'Fatura do Sol', '10,00', '20')

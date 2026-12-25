@@ -76,6 +76,18 @@ export async function comecarExemplo(banco: Banco, hoje: Data): Promise<void> {
     cor: 'azul',
   })
 
+  contas.push({
+    id: crypto.randomUUID(),
+    nome: 'Salário',
+    tipo: 'entrada',
+    valor: 480000,
+    dia: 5,
+    desde: anterior,
+    ate: null,
+    parcelas: null,
+    cor: null,
+  })
+
   const registros = contas.flatMap((conta) =>
     [anterior, mes]
       .map((m) => ({ mes: m, vencimento: dataNoMes(m, conta.dia) }))

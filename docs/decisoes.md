@@ -186,3 +186,20 @@ O par de chaves que identifica o servidor é criado pela própria função no pr
 A Apple e o Google entregam a notificação sem conseguir ler. A cifra segue o padrão da web ([RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)) e usa só o que já vem no JavaScript. São cerca de cem linhas, conferidas com o exemplo do próprio padrão.
 
 **Descartado:** a biblioteca testada ainda usava a versão antiga da cifra.
+
+## 16. O que entra usa a estrutura do que sai
+
+Um salário repete todo mês, cai em um dia, pode ter um número certo de parcelas e é confirmado com um toque. É o mesmo que uma conta fixa, então as entradas ficam na mesma tabela, com outro tipo.
+
+**Motivo:** a repetição, as parcelas e o valor diferente em um mês já existiam e já tinham testes. Uma tabela separada repetiria tudo isso.
+
+**Custo:** toda tela que lista contas precisa deixar as entradas de fora. Por isso, a separação fica em um lugar só, em [`contas.ts`](../src/dominio/contas.ts).
+
+- A entrada conta no mês em que cai. A regra do dia 15 vale só para as contas a pagar.
+- "Sobra" é o que já foi recebido menos o que já foi gasto. O que ainda vai cair não entra, porque pode não cair.
+
+### A parte separada vira uma conta
+
+Quem guarda ou doa uma porcentagem do que recebe escolhe o nome e quanto. Ao tocar em "Recebi", o app cria a conta com essa parte, que soma no mês e vence no último dia.
+
+O identificador dessa conta é calculado a partir da entrada e do mês. Assim, tocar duas vezes, corrigir o valor ou usar dois aparelhos sem internet nunca cria duas. Desfazer o recebimento apaga a conta, a não ser que ela já tenha sido paga.

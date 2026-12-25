@@ -41,6 +41,7 @@ describe('cópia no aparelho e nuvem', () => {
       limiteDiaADia: 160000,
       nomes: { Outros: 'Diversos', Roupas: 'Roupas' },
       avisos: { vencimento: false, limite: true },
+      separar: { nome: 'Reserva', porcento: 15 },
     }
     await mudar(
       celular,
@@ -58,16 +59,17 @@ describe('cópia no aparelho e nuvem', () => {
     expect(await computador.ajustes.toArray()).toEqual([ajustes])
   })
 
-  test('uma versão antiga do app não religa um aviso desligado', async () => {
+  test('uma versão antiga do app não mexe nos ajustes que não conhece', async () => {
     const avisos = { vencimento: false, limite: false }
+    const separar = { nome: 'Reserva', porcento: 15 }
     await nuvem.sincronizar([
-      { tabela: 'ajustes', acao: 'gravar', dados: { ...SEM_AJUSTES, avisos } },
+      { tabela: 'ajustes', acao: 'gravar', dados: { ...SEM_AJUSTES, avisos, separar } },
     ])
-    const { avisos: _, ...antigos } = { ...SEM_AJUSTES, limiteDiaADia: 7000 }
+    const antigos = { limiteDiaADia: 7000, nomes: {} }
     const estado = await nuvem.sincronizar([
       { tabela: 'ajustes', acao: 'gravar', dados: antigos as Ajustes },
     ])
-    expect(estado.ajustes).toEqual({ limiteDiaADia: 7000, nomes: {}, avisos })
+    expect(estado.ajustes).toEqual({ ...antigos, avisos, separar })
   })
 
   test('uma versão antiga do app não apaga a cor da conta, mas a pessoa apaga', async () => {

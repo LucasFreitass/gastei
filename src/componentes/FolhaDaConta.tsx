@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { type FormEvent, useState } from 'react'
 import { banco } from '../dados/atual.ts'
 import { mudar } from '../dados/banco.ts'
+import { receber } from '../dados/entradas.ts'
 import { mesDe, nomeDoMes } from '../dominio/datas.ts'
 import type { Centavos, ContaDoMes, Mes } from '../dominio/tipos.ts'
 import { useHoje } from '../ganchos.ts'
@@ -25,11 +26,16 @@ export function FolhaDaConta({ conta, mes, aoFechar }: Props) {
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
     if (valor === null) return
-    await mudar(banco, {
-      tabela: 'registros',
-      acao: 'gravar',
-      dados: { conta: conta.id, mes: mesDe(conta.vencimento), valor, pagaEm: conta.pagaEm },
-    })
+    if (conta.tipo === 'entrada' && conta.pagaEm) {
+      // A parte separada acompanha o valor que caiu de verdade.
+      await receber(banco, { ...conta, valor }, conta.pagaEm)
+    } else {
+      await mudar(banco, {
+        tabela: 'registros',
+        acao: 'gravar',
+        dados: { conta: conta.id, mes: mesDe(conta.vencimento), valor, pagaEm: conta.pagaEm },
+      })
+    }
     aoFechar()
   }
 
@@ -45,12 +51,14 @@ export function FolhaDaConta({ conta, mes, aoFechar }: Props) {
           valor={valor}
           aoMudar={setValor}
         />
-        <p className="apoio">Muda só este mês. Os outros continuam com o valor da conta.</p>
+        <p className="apoio">Muda só este mês. Os outros continuam iguais.</p>
         <button type="submit" className="botao">
           Salvar valor
         </button>
         <button type="button" className="discreto" onClick={() => setEditando(true)}>
-          Editar a conta em todos os meses
+          {conta.tipo === 'entrada'
+            ? 'Editar a entrada em todos os meses'
+            : 'Editar a conta em todos os meses'}
         </button>
       </form>
     </Folha>

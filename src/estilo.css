@@ -89,6 +89,11 @@ dt {
   justify-content: space-between;
 }
 
+.atalhos {
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
 .dupla {
   display: grid;
   grid-template-columns: 1fr 1fr;
