@@ -505,6 +505,14 @@ select {
   padding-top: 0.5rem;
 }
 
+/* Avisos */
+
+.avisos {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
 /* Automação */
 
 .passo {
@@ -664,7 +672,13 @@ input::placeholder {
   font-weight: 600;
 }
 
+.marcar small {
+  display: block;
+  font-weight: 400;
+}
+
 .marcar input {
+  flex: none;
   width: 1.375rem;
   height: 1.375rem;
   accent-color: var(--tinta);

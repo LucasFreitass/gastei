@@ -399,3 +399,127 @@ test('a compra que o iPhone envia entra sozinha, e a duvidosa espera', async ({
   await expect(page.locator('.chave')).toBeVisible()
   expect((await enviar(chave, 'R$ 1,00 em X')).status()).toBe(403)
 })
+
+/** Os navegadores de teste não têm serviço de entrega. O resto é de verdade. */
+const comEntrega = (permissao: 'granted' | 'denied') => {
+  let atual = 'default'
+  let inscricao: object | null = null
+  Object.assign(window, { PushManager: class {} })
+  Object.defineProperty(window, 'Notification', {
+    configurable: true,
+    value: {
+      get permission() {
+        return atual
+      },
+      requestPermission: async () => {
+        atual = permissao
+        return permissao
+      },
+    },
+  })
+  Object.defineProperty(ServiceWorkerRegistration.prototype, 'pushManager', {
+    configurable: true,
+    value: {
+      getSubscription: async () => inscricao,
+      subscribe: async ({ applicationServerKey }: PushSubscriptionOptionsInit) => {
+        if (String(applicationServerKey).length !== 87) throw new Error('Chave inválida')
+        const endpoint = `https://web.push.apple.com/${crypto.randomUUID()}`
+        const p256dh =
+          'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4'
+        inscricao = {
+          endpoint,
+          toJSON: () => ({ endpoint, keys: { p256dh, auth: 'BTBZMqHH6r4Tts7J_aSIgg' } }),
+          unsubscribe: async () => {
+            inscricao = null
+            return true
+          },
+        }
+        return inscricao
+      },
+    },
+  })
+}
+
+test('avisos: liga, testa, escolhe os tipos e desliga', async ({ page }) => {
+  await page.addInitScript(comEntrega, 'granted' as const)
+  await entrar(page, emailDe())
+  await page.getByRole('link', { name: 'Ajustes' }).click()
+  await page.getByRole('button', { name: 'Ligar avisos' }).click()
+  await expect(page.getByText('Ligados neste aparelho.')).toBeVisible()
+  await expect(page.getByRole('alert')).toBeHidden()
+  await page.getByRole('button', { name: 'Enviar um teste' }).click()
+  await expect(page.getByRole('button', { name: 'Teste enviado' })).toBeVisible()
+
+  const contas = page.getByRole('checkbox', { name: /^Contas a pagar/ })
+  const limite = page.getByRole('checkbox', { name: /^Limite do dia a dia/ })
+  await expect(contas).toBeChecked()
+  await limite.click()
+  await expect(limite).not.toBeChecked()
+  // Salvar os outros ajustes não mexe nos avisos.
+  await page.getByLabel('Limite do dia a dia, por mês').fill('100,00')
+  await page.getByRole('button', { name: 'Salvar ajustes' }).click()
+  await page.getByRole('link', { name: 'Ajustes' }).click()
+  await expect(page.getByText('Uma vez em 80% e outra em 100%.')).toBeVisible()
+  await expect(contas).toBeChecked()
+  await expect(limite).not.toBeChecked()
+
+  await page.getByRole('button', { name: 'Desligar neste aparelho' }).click()
+  await expect(page.getByRole('button', { name: 'Ligar avisos' })).toBeVisible()
+})
+
+test('avisos: explica quando estão bloqueados e some na demonstração', async ({ page }) => {
+  await page.addInitScript(comEntrega, 'denied' as const)
+  await entrar(page, emailDe())
+  await page.getByRole('link', { name: 'Ajustes' }).click()
+  await page.getByRole('button', { name: 'Ligar avisos' }).click()
+  await expect(page.getByText('Os avisos do Gastei estão bloqueados.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ligar avisos' })).toBeHidden()
+
+  await page.goto('/?demo#/ajustes')
+  await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Avisos' })).toBeHidden()
+})
+
+/** Roda no service worker. Fora de um toque de verdade, ele não pode focar a janela. */
+const TOCAR_NO_AVISO = `(async () => {
+  WindowClient.prototype.focus = async function () { return this }
+  const [notification] = await registration.getNotifications()
+  dispatchEvent(new NotificationEvent('notificationclick', { notification }))
+})()`
+
+test('o aviso aparece com o app fechado, e o toque abre o mês da conta', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Só o Chrome deixa simular a chegada de um aviso')
+  await context.grantPermissions(['notifications'])
+  const chrome = await context.newCDPSession(page)
+  const registro = new Promise<string>((achar) => {
+    chrome.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
+      if (registrations[0]) achar(registrations[0].registrationId)
+    })
+  })
+  await chrome.send('ServiceWorker.enable')
+  await entrar(page, emailDe())
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await chrome.send('ServiceWorker.deliverPushMessage', {
+    origin: new URL(page.url()).origin,
+    registrationId: await registro,
+    data: JSON.stringify({
+      titulo: 'Aluguel vence hoje',
+      texto: 'R$ 1.350,00',
+      abrir: '/#/2026-12',
+    }),
+  })
+  const naTela = () =>
+    page.evaluate(async () => {
+      const avisos = await (await navigator.serviceWorker.ready).getNotifications()
+      return avisos.map(({ title, body }) => `${title}: ${body}`)
+    })
+  await expect.poll(naTela).toEqual(['Aluguel vence hoje: R$ 1.350,00'])
+
+  await context.serviceWorkers()[0]?.evaluate(TOCAR_NO_AVISO)
+  await expect(page.getByRole('heading', { name: 'Já gastei em dezembro' })).toBeVisible()
+  await expect.poll(naTela).toEqual([])
+})

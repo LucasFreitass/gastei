@@ -8,6 +8,7 @@ import {
   incluirCategoria,
   listarCategorias,
 } from '../src/dominio/categorias.ts'
+import { SEM_AJUSTES } from '../src/dominio/tipos.ts'
 import { gasto } from './fabrica.ts'
 
 test.each([
@@ -55,11 +56,11 @@ describe('categorias criadas pela pessoa', () => {
 
   test('criar mantém os outros ajustes, e apagar passa os gastos para "Outros"', async () => {
     const banco = new Banco(crypto.randomUUID())
-    const dados = { limiteDiaADia: 5000, nomes: { Casa: 'Lar' } }
+    const dados = { ...SEM_AJUSTES, limiteDiaADia: 5000, nomes: { Casa: 'Lar' } }
     await mudar(banco, { tabela: 'ajustes', acao: 'gravar', dados })
     const roupas = await criarCategoria(banco, 'Roupas')
     expect(await lerAjustes(banco)).toEqual({
-      limiteDiaADia: 5000,
+      ...dados,
       nomes: { Casa: 'Lar', Roupas: 'Roupas' },
     })
     const camisa = gasto({ categoria: roupas })

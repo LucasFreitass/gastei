@@ -8,7 +8,7 @@ App para saber, no meio do mês, quanto já gastei e o que ainda falta pagar, se
 
 <img src="docs/assets/app.png" alt="Tela do mês nos modos claro e escuro: total gasto, ritmo do dia a dia em relação ao limite e contas do mês com o botão Paguei">
 
-> **Em construção.** Já dá para controlar contas, anotar gastos à mão e importar a fatura do cartão, com ou sem internet. A automação do iPhone está em teste. Veja o [andamento](#andamento).
+> **Em construção.** Já dá para controlar contas, anotar gastos à mão e importar a fatura do cartão, com ou sem internet. A automação do iPhone e os avisos estão em teste. Veja o [andamento](#andamento).
 
 ## O problema
 
@@ -32,7 +32,7 @@ O Gastei parte de duas ideias:
 | Categorias | O app escolhe pela loja e aprende com a sua correção. Dá para criar as suas. | Extra |
 | Comparar meses | Um gráfico mostra se o mês está acima ou abaixo da média. | Extra |
 | [Automação do iPhone](docs/automacao.md) | A compra no cartão é anotada na hora, com o app fechado. O que não der para ler espera a sua conferência. | 3 |
-| Avisos | Lembra dos vencimentos e avisa em 80% e 100% do limite. | 4 |
+| Avisos | Uma notificação na véspera e no dia do vencimento, e outra em 80% e em 100% do limite, com o app fechado. | 4 |
 | Versão para computador | O mesmo endereço se adapta sozinho à tela larga. | 5 |
 
 ## Regras que dão trabalho
@@ -57,9 +57,13 @@ flowchart LR
   end
   Fatura[Excel, CSV ou PDF] --> UI
   Copia <-- fila de mudanças --> PG
+  PG -- toda manhã e a cada compra --> Avisos[Função de avisos]
+  Avisos -- notificação cifrada --> UI
 ```
 
 Toda mudança é gravada primeiro no aparelho e entra em uma fila. Com internet, a fila vai para o Postgres em um pedido só, que pode ser repetido sem duplicar nada.
+
+Os avisos saem de uma função no servidor, que usa as mesmas regras das telas.
 
 | Pasta | Conteúdo |
 |---|---|
@@ -67,6 +71,7 @@ Toda mudança é gravada primeiro no aparelho e entra em uma fila. Com internet,
 | `src/fatura` | Leitura dos arquivos de fatura |
 | `src/dados` | Cópia local, fila de envio e conversa com a nuvem |
 | `src/telas` e `src/componentes` | Interface em React |
+| `src/servidor` | Função que decide, cifra e entrega os avisos |
 | `supabase/migrations` | Tabelas, permissões e a função de sincronização |
 | `tests` e `e2e` | Testes das regras, do banco e do app inteiro |
 
@@ -108,6 +113,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 ```
 
 4. Publique na Cloudflare com `npm run build` e `npx wrangler deploy`, ou ligue o repositório a um Worker para publicar a cada envio à `main`.
+5. Para os avisos, rode `npm run funcao`. No painel do Supabase, crie uma função chamada `avisos`, cole nela o conteúdo de `dist-funcao/avisos.js` e desligue a verificação de JWT, porque a própria função confere quem chama. As chaves de envio são criadas no primeiro uso.
 
 ## Andamento
 

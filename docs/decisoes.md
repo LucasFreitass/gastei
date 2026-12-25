@@ -161,3 +161,28 @@ A tela "Comparar meses" responde a uma pergunta: este mês está mais caro que o
 ### Meses anteriores ao app
 
 Desses meses existe só o total, vindo de anotações antigas. Ele fica em uma tabela separada, que o app lê e não altera. Quando há um total antigo, ele vale no lugar da soma dos gastos, que seria parcial.
+
+## 15. Os avisos saem do servidor, com as regras das telas
+
+Um app web só recebe uma notificação com o app fechado se um servidor enviar. Uma função no Supabase faz isso, em [`src/servidor`](../src/servidor).
+
+**Motivo:** a função usa o mesmo código que calcula o mês e as contas nas telas. Refazer essas contas em SQL criaria duas versões da mesma regra, e um dia elas dariam resultados diferentes.
+
+**Quando sai:** o banco chama a função às 9h, para as contas que vencem hoje ou amanhã, e a cada compra da automação, para o limite. Um gasto anotado à mão ou importado conta no aviso da manhã seguinte, porque a tela já mostrou a situação na hora.
+
+- Tudo o que vence hoje e amanhã vai em uma notificação só.
+- Cada aviso é marcado no banco antes de sair, então não se repete. Se nenhum aparelho receber, a marca é desfeita, e a segunda chamada, às 9h30, tenta de novo.
+- Mudar o limite recomeça a contagem de 80% e 100%.
+- Um problema nos avisos nunca impede a compra de ser anotada.
+
+**Custo:** a função é publicada à parte. Uma mudança nas regras do mês só chega aos avisos depois de publicá-la de novo.
+
+### Sem copiar chaves
+
+O par de chaves que identifica o servidor é criado pela própria função no primeiro uso. O banco prova que é ele com um segredo que também nasce ali. Nenhum dos dois passa pelo app ou pela pessoa que instala.
+
+### O conteúdo vai cifrado
+
+A Apple e o Google entregam a notificação sem conseguir ler. A cifra segue o padrão da web ([RFC 8291](https://www.rfc-editor.org/rfc/rfc8291)) e usa só o que já vem no JavaScript. São cerca de cem linhas, conferidas com o exemplo do próprio padrão.
+
+**Descartado:** a biblioteca testada ainda usava a versão antiga da cifra.

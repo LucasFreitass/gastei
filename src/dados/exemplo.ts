@@ -1,6 +1,15 @@
 import { dataNoMes, mesDe, somarMeses } from '../dominio/datas.ts'
 import { somar } from '../dominio/dinheiro.ts'
-import type { CategoriaDoApp, Conta, Data, Gasto, Meio, Mes, Registro } from '../dominio/tipos.ts'
+import {
+  type CategoriaDoApp,
+  type Conta,
+  type Data,
+  type Gasto,
+  type Meio,
+  type Mes,
+  type Registro,
+  SEM_AJUSTES,
+} from '../dominio/tipos.ts'
 import { type Banco, esvaziar, UNICA } from './banco.ts'
 
 /** Dados inventados da demonstração, sempre em torno do dia de hoje. */
@@ -127,6 +136,6 @@ export async function comecarExemplo(banco: Banco, hoje: Data): Promise<void> {
     await banco.historico.bulkAdd(
       ANTIGOS.map((total, i) => ({ mes: somarMeses(anterior, i - ANTIGOS.length), total })),
     )
-    await banco.ajustes.add({ limiteDiaADia: 160000, nomes: {} }, UNICA)
+    await banco.ajustes.add({ ...SEM_AJUSTES, limiteDiaADia: 160000 }, UNICA)
   })
 }

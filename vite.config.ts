@@ -49,7 +49,8 @@ export default defineConfig(({ mode }) => ({
       includeAssets: ['icone.svg', 'icone-180.png'],
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'],
-        globIgnores: ['**/*vietnamese*'],
+        globIgnores: ['**/*vietnamese*', 'avisos.js'],
+        importScripts: ['/avisos.js'],
       },
       manifest: {
         name: 'Gastei',

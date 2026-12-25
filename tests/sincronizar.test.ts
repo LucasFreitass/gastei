@@ -3,7 +3,7 @@ import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { Banco, type Mudanca, mudar } from '../src/dados/banco.ts'
 import { type Nuvem, sincronizar } from '../src/dados/sincronizar.ts'
-import type { Conta, Gasto } from '../src/dominio/tipos.ts'
+import { type Ajustes, type Conta, type Gasto, SEM_AJUSTES } from '../src/dominio/tipos.ts'
 import { conta, gasto } from './fabrica.ts'
 import { como, criarPessoa, criarPostgres, nuvemDe } from './postgres.ts'
 
@@ -37,7 +37,11 @@ describe('cópia no aparelho e nuvem', () => {
       divisao: { minhaParte: 0, com: 'Bia', devolvida: false },
     })
     const registro = { conta: moto.id, mes: '2027-01', valor: 71830, pagaEm: '2027-01-08' }
-    const ajustes = { limiteDiaADia: 160000, nomes: { Outros: 'Diversos', Roupas: 'Roupas' } }
+    const ajustes = {
+      limiteDiaADia: 160000,
+      nomes: { Outros: 'Diversos', Roupas: 'Roupas' },
+      avisos: { vencimento: false, limite: true },
+    }
     await mudar(
       celular,
       gravarConta(moto),
@@ -52,6 +56,18 @@ describe('cópia no aparelho e nuvem', () => {
     expect(await computador.registros.toArray()).toEqual([registro])
     expect(await computador.gastos.toArray()).toEqual([compra])
     expect(await computador.ajustes.toArray()).toEqual([ajustes])
+  })
+
+  test('uma versão antiga do app não religa um aviso desligado', async () => {
+    const avisos = { vencimento: false, limite: false }
+    await nuvem.sincronizar([
+      { tabela: 'ajustes', acao: 'gravar', dados: { ...SEM_AJUSTES, avisos } },
+    ])
+    const { avisos: _, ...antigos } = { ...SEM_AJUSTES, limiteDiaADia: 7000 }
+    const estado = await nuvem.sincronizar([
+      { tabela: 'ajustes', acao: 'gravar', dados: antigos as Ajustes },
+    ])
+    expect(estado.ajustes).toEqual({ limiteDiaADia: 7000, nomes: {}, avisos })
   })
 
   test('sem internet, o gasto fica na tela e na fila', async () => {
@@ -142,7 +158,7 @@ describe('permissões no banco', () => {
         acao: 'gravar',
         dados: { conta: minha.id, mes: '2027-01', valor: 5, pagaEm: null },
       },
-      { tabela: 'ajustes', acao: 'gravar', dados: { limiteDiaADia: 100, nomes: {} } },
+      { tabela: 'ajustes', acao: 'gravar', dados: { ...SEM_AJUSTES, limiteDiaADia: 100 } },
     ])
     const antes = await nuvem.sincronizar([])
 
