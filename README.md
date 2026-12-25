@@ -29,6 +29,7 @@ O Gastei parte de duas ideias:
 | Importação da fatura | Lê Excel, CSV e PDF no próprio aparelho, com a fatura aberta ou fechada. Você confere o que é novo antes de gravar. | 2 |
 | Compras da fatura | Toque na fatura para ver cada compra dela, com busca e grupos. | Extra |
 | Gasto dividido | O total do mês conta só a sua parte. O app lista quem ainda vai devolver. | Extra |
+| Categorias | O app escolhe pela loja e aprende com a sua correção. Dá para criar as suas. | Extra |
 | Comparar meses | Um gráfico mostra se o mês está acima ou abaixo da média. | Extra |
 | [Automação do iPhone](docs/automacao.md) | A compra no cartão é anotada na hora, com o app fechado. O que não der para ler espera a sua conferência. | 3 |
 | Avisos | Lembra dos vencimentos e avisa em 80% e 100% do limite. | 4 |
@@ -113,7 +114,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 - [x] Regras de total do mês, conciliação, categorias e leitura de valores
 - [x] **Etapa 1:** banco, login, contas fixas, gasto manual e uso sem internet
 - [x] **Etapa 2:** importação de Excel, CSV e PDF
-- [x] **Extra:** compras de cada fatura, gasto dividido e comparação de meses
+- [x] **Extra:** compras de cada fatura, gasto dividido, categorias próprias e comparação de meses
 - [ ] **Etapa 3:** automação do iPhone
 - [ ] **Etapa 4:** avisos de vencimento e de limite
 - [ ] **Etapa 5:** versão para computador, com a tela larga bem aproveitada

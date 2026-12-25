@@ -499,6 +499,12 @@ select {
   text-underline-offset: 0.25em;
 }
 
+.categorias {
+  display: grid;
+  gap: 1.25rem;
+  padding-top: 0.5rem;
+}
+
 /* Automação */
 
 .passo {

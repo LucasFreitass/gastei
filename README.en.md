@@ -29,6 +29,7 @@ Gastei starts from two ideas:
 | Statement import | Reads Excel, CSV and PDF on the device itself, from open or closed statements. You review what is new before saving. | 2 |
 | Statement purchases | Tap a statement to see every purchase in it, with search and grouping. | Extra |
 | Split expenses | The month total only counts your share. The app lists who still has to pay you back. | Extra |
+| Categories | The app picks one from the store name and learns from your corrections. You can add your own. | Extra |
 | Month comparison | One chart shows whether the month is above or below average. | Extra |
 | [iPhone automation](docs/automacao.md) | A card purchase is recorded right away, with the app closed. Anything it cannot read waits for your review. | 3 |
 | Alerts | Due date reminders, and warnings at 80% and 100% of the limit. | 4 |
@@ -113,7 +114,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 - [x] Rules for month total, matching, categories and amount parsing
 - [x] **Stage 1:** database, login, fixed bills, manual entry and offline use
 - [x] **Stage 2:** Excel, CSV and PDF import
-- [x] **Extra:** statement purchases, split expenses and month comparison
+- [x] **Extra:** statement purchases, split expenses, custom categories and month comparison
 - [ ] **Stage 3:** iPhone automation
 - [ ] **Stage 4:** due date and limit alerts
 - [ ] **Stage 5:** desktop version that makes good use of a wide screen

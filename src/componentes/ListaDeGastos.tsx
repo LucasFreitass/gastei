@@ -3,7 +3,7 @@ import { diaDaSemana, diaEMes } from '../dominio/datas.ts'
 import { formatar, somar } from '../dominio/dinheiro.ts'
 import { type Medida, minhaParte } from '../dominio/divisao.ts'
 import { type Agrupamento, agrupar, buscar, type Grupo } from '../dominio/grupos.ts'
-import type { Categoria, Centavos, ContaDoMes, Gasto, Mes } from '../dominio/tipos.ts'
+import type { Centavos, ContaDoMes, Gasto, Mes } from '../dominio/tipos.ts'
 import { useNomeDaCategoria } from '../ganchos.ts'
 import { Escolha } from './Campos.tsx'
 import { FolhaDaConta } from './FolhaDaConta.tsx'
@@ -51,7 +51,7 @@ export function ListaDeGastos({ mes, gastos, contas = [], quanto, vazia, cabecal
 
   const titulo = (grupo: Grupo) => {
     if (visao === 'dia') return diaDaSemana(grupo.chave)
-    if (visao === 'categoria') return nomeDaCategoria(grupo.chave as Categoria)
+    if (visao === 'categoria') return nomeDaCategoria(grupo.chave)
     return grupo.gastos[0]?.loja ?? grupo.chave
   }
 

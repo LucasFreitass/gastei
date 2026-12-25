@@ -7,6 +7,7 @@ export type Data = string
 /** Mês no formato aaaa-mm. */
 export type Mes = string
 
+/** As categorias que já vêm no app. */
 export const CATEGORIAS = [
   'Mercado',
   'Comida fora',
@@ -20,7 +21,10 @@ export const CATEGORIAS = [
   'Outros',
 ] as const
 
-export type Categoria = (typeof CATEGORIAS)[number]
+export type CategoriaDoApp = (typeof CATEGORIAS)[number]
+
+/** Uma das que vêm no app ou uma criada pela pessoa. */
+export type Categoria = string
 
 export type Origem = 'manual' | 'automacao' | 'importacao'
 
@@ -106,8 +110,11 @@ export interface MesAntigo {
 
 export interface Ajustes {
   limiteDiaADia: Centavos | null
-  /** Nome que a pessoa deu a cada categoria. */
-  nomes: Partial<Record<Categoria, string>>
+  /**
+   * O nome que a pessoa deu a cada categoria. Uma categoria que não vem no app
+   * existe por estar aqui.
+   */
+  nomes: Record<Categoria, string>
 }
 
 /** O texto de uma compra que a automação do iPhone entregou. */

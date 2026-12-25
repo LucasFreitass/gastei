@@ -3,16 +3,23 @@ import { type FormEvent, useState } from 'react'
 import { Link, useLocation } from 'wouter'
 import { Campo, CampoDeValor } from '../componentes/Campos.tsx'
 import { Confirmar } from '../componentes/Folha.tsx'
+import { apagarCategoria, lerAjustes } from '../dados/ajustes.ts'
 import { banco, emDemonstracao } from '../dados/atual.ts'
 import { esvaziar, mudar, UNICA } from '../dados/banco.ts'
 import { sair } from '../dados/nuvem.ts'
-import { type Ajustes, CATEGORIAS } from '../dominio/tipos.ts'
+import {
+  incluirCategoria,
+  listarCategorias,
+  TAMANHO_DO_NOME,
+  veioNoApp,
+} from '../dominio/categorias.ts'
+import type { Ajustes, Categoria } from '../dominio/tipos.ts'
 import { usePendencias } from '../ganchos.ts'
 
 export function TelaDeAjustes() {
   // Espera o banco para os campos já nascerem com o que está salvo.
   const lido = useLiveQuery(async () => ({
-    ajustes: (await banco.ajustes.get(UNICA)) ?? { limiteDiaADia: null, nomes: {} },
+    ajustes: await lerAjustes(banco),
     sessao: await banco.sessao.get(UNICA),
   }))
   if (!lido) return null
@@ -44,18 +51,33 @@ function Formulario({ ajustes }: { ajustes: Ajustes }) {
   const [, irPara] = useLocation()
   const [limite, setLimite] = useState(ajustes.limiteDiaADia)
   const [nomes, setNomes] = useState(ajustes.nomes)
+  const [nova, setNova] = useState('')
+  const [apagando, setApagando] = useState<Categoria | null>(null)
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
-    const mudados = Object.entries(nomes)
-      .map(([categoria, nome]) => [categoria, nome.trim()])
-      .filter(([categoria, nome]) => nome && nome !== categoria)
+    // Um campo vazio volta ao nome original. As categorias criadas ficam sempre.
+    const escritos: Ajustes['nomes'] = Object.fromEntries(
+      Object.entries(nomes)
+        .map(([categoria, nome]) => [categoria, nome.trim() || categoria] as const)
+        .filter(([categoria, nome]) => nome !== categoria || !veioNoApp(categoria)),
+    )
     await mudar(banco, {
       tabela: 'ajustes',
       acao: 'gravar',
-      dados: { limiteDiaADia: limite || null, nomes: Object.fromEntries(mudados) },
+      dados: {
+        limiteDiaADia: limite || null,
+        nomes: nova.trim() ? incluirCategoria(escritos, nova).nomes : escritos,
+      },
     })
     irPara('/')
+  }
+
+  async function apagar(categoria: Categoria) {
+    await apagarCategoria(banco, categoria)
+    const { [categoria]: _, ...resto } = nomes
+    setNomes(resto)
+    setApagando(null)
   }
 
   return (
@@ -73,19 +95,47 @@ function Formulario({ ajustes }: { ajustes: Ajustes }) {
       </p>
       <details className="grupo">
         <summary>
-          <span className="abre">Nomes das categorias</span>
+          <span className="abre">Categorias</span>
         </summary>
-        {CATEGORIAS.map((categoria) => (
+        <div className="categorias">
           <Campo
-            key={categoria}
-            rotulo={categoria}
-            maxLength={30}
-            placeholder={categoria}
-            value={nomes[categoria] ?? ''}
-            onChange={(evento) => setNomes({ ...nomes, [categoria]: evento.target.value })}
+            rotulo="Nova categoria"
+            placeholder="Roupas, por exemplo"
+            maxLength={TAMANHO_DO_NOME}
+            value={nova}
+            onChange={(evento) => setNova(evento.target.value)}
           />
-        ))}
+          {listarCategorias(ajustes.nomes).map((categoria) => (
+            <div key={categoria}>
+              <Campo
+                rotulo={categoria}
+                maxLength={TAMANHO_DO_NOME}
+                placeholder={categoria}
+                value={nomes[categoria] ?? ''}
+                onChange={(evento) => setNomes({ ...nomes, [categoria]: evento.target.value })}
+              />
+              {!veioNoApp(categoria) && (
+                <button
+                  type="button"
+                  className="discreto apagar"
+                  onClick={() => setApagando(categoria)}
+                >
+                  Apagar {ajustes.nomes[categoria]}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
       </details>
+      {apagando !== null && (
+        <Confirmar
+          titulo={`Apagar ${ajustes.nomes[apagando]}?`}
+          texto="Os gastos dela não são apagados: passam para Outros."
+          acao="Apagar categoria"
+          aoConfirmar={() => void apagar(apagando)}
+          aoFechar={() => setApagando(null)}
+        />
+      )}
       <button type="submit" className="botao">
         Salvar ajustes
       </button>
