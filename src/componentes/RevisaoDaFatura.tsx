@@ -12,7 +12,7 @@ import { formatar, somar } from '../dominio/dinheiro.ts'
 import { herdarDivisao, valorInteiro } from '../dominio/divisao.ts'
 import { agrupar } from '../dominio/grupos.ts'
 import type { Categoria, ContaDoMes, Fatura, Gasto, LinhaDaFatura, Mes } from '../dominio/tipos.ts'
-import { useCategorias, useHoje, useNomeDaCategoria } from '../ganchos.ts'
+import { useCategorias, useHoje, useNomeDaCategoria, useTelaLarga } from '../ganchos.ts'
 import { Campo, Escolha } from './Campos.tsx'
 import { Folha } from './Folha.tsx'
 
@@ -69,6 +69,7 @@ interface PropsConferencia extends Props {
 function Conferencia({ fatura, mes, gastos, faturas, aoTrocar }: PropsConferencia) {
   const [, irPara] = useLocation()
   const hoje = useHoje()
+  const larga = useTelaLarga()
   const nomeDaCategoria = useNomeDaCategoria()
   const opcoes = useCategorias()
   const [categorias, setCategorias] = useState<ReadonlyMap<string, Categoria>>(new Map())
@@ -120,107 +121,121 @@ function Conferencia({ fatura, mes, gastos, faturas, aoTrocar }: PropsConferenci
       return depois
     })
 
+  const concluir = (
+    <button type="button" className="botao" onClick={() => void gravar()}>
+      {novos.length === 0
+        ? 'Concluir'
+        : `Importar ${novos.length} ${novos.length === 1 ? 'compra' : 'compras'}`}
+    </button>
+  )
+
   return (
     <>
-      <section>
-        <h1>Fatura{mes && ` de ${nomeDoMes(mes, hoje)}`}</h1>
-        <p className="total menor">{formatar(fatura.total)}</p>
-        {fatura.vencimento && <p className="apoio">Vence em {diaEMes(fatura.vencimento)}</p>}
-        <dl className="dupla">
-          <div>
-            <dt>Compras na fatura</dt>
-            <dd>{formatar(somar(fatura.linhas))}</dd>
-          </div>
-          <div>
-            <dt>Já anotadas</dt>
-            <dd>
-              {casados.length} de {fatura.linhas.length}
-            </dd>
-          </div>
-        </dl>
-        <button type="button" className="discreto" onClick={aoTrocar}>
-          Escolher outro arquivo
-        </button>
-      </section>
-
-      {fatura.diferenca !== null && fatura.diferenca !== 0 && (
-        <p className="cartao erro" role="alert">
-          A soma das compras lidas não bateu com o total da fatura: diferença de{' '}
-          {formatar(Math.abs(fatura.diferenca))}. Alguma linha pode ter ficado de fora. Confira
-          antes de importar.
-        </p>
-      )}
-
-      {faturas.length > 0 && (
-        <Escolha
-          rotulo="De qual conta é esta fatura?"
-          nome="conta"
-          opcoes={[
-            ...faturas.map(({ id, nome }) => ({ valor: id, texto: nome })),
-            { valor: NENHUMA, texto: 'Nenhuma' },
-          ]}
-          escolhida={conta}
-          aoEscolher={setConta}
-        />
-      )}
-
-      {semPar.length > 0 && (
+      <div className="painel fixo">
         <section>
-          <h2>Para conferir</h2>
-          <p className="apoio">
-            Está anotado no cartão, mas não veio neste arquivo. Se foi engano, marque para apagar.
+          <h1>Fatura{mes && ` de ${nomeDoMes(mes, hoje)}`}</h1>
+          <p className="total menor">{formatar(fatura.total)}</p>
+          {fatura.vencimento && <p className="apoio">Vence em {diaEMes(fatura.vencimento)}</p>}
+          <dl className="dupla">
+            <div>
+              <dt>Compras na fatura</dt>
+              <dd>{formatar(somar(fatura.linhas))}</dd>
+            </div>
+            <div>
+              <dt>Já anotadas</dt>
+              <dd>
+                {casados.length} de {fatura.linhas.length}
+              </dd>
+            </div>
+          </dl>
+          <button type="button" className="discreto" onClick={aoTrocar}>
+            Escolher outro arquivo
+          </button>
+        </section>
+
+        {fatura.diferenca !== null && fatura.diferenca !== 0 && (
+          <p className="cartao erro" role="alert">
+            A soma das compras lidas não bateu com o total da fatura: diferença de{' '}
+            {formatar(Math.abs(fatura.diferenca))}. Alguma linha pode ter ficado de fora. Confira
+            antes de importar.
           </p>
-          <ul className="lista">
-            {semPar.map(({ id, loja, data, valor }) => (
-              <li key={id}>
-                <label className="nome marcar">
-                  <input type="checkbox" checked={apagar.has(id)} onChange={() => marcar(id)} />
-                  <span>
-                    {loja}
-                    <small>{diaEMes(data)}</small>
-                  </span>
-                </label>
-                <span className="valor">{formatar(valor)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        )}
 
-      {lojas.length > 0 && (
-        <section>
-          <header className="linha">
-            <h2>Compras novas</h2>
-            <strong>{formatar(somar(novos))}</strong>
-          </header>
-          <p className="apoio">A categoria que você escolher vale para as próximas compras.</p>
-          <ul className="lista novas">
-            {lojas.map(({ chave, total, gastos: daLoja }) => (
-              <li key={chave}>
-                <div className="nome">
-                  {daLoja[0]?.loja}
-                  <small>{descrever(daLoja)}</small>
-                  <select
-                    aria-label={`Categoria de ${daLoja[0]?.loja}`}
-                    value={categorias.get(chave) ?? daLoja[0]?.categoria}
-                    onChange={(evento) => escolher(chave, evento.target.value)}
-                  >
-                    {opcoes.map((categoria) => (
-                      <option key={categoria} value={categoria}>
-                        {nomeDaCategoria(categoria)}
-                      </option>
-                    ))}
-                    <option value={NOVA}>Nova categoria…</option>
-                  </select>
-                </div>
-                <span className="valor">{formatar(total)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        {faturas.length > 0 && (
+          <Escolha
+            rotulo="De qual conta é esta fatura?"
+            nome="conta"
+            opcoes={[
+              ...faturas.map(({ id, nome }) => ({ valor: id, texto: nome })),
+              { valor: NENHUMA, texto: 'Nenhuma' },
+            ]}
+            escolhida={conta}
+            aoEscolher={setConta}
+          />
+        )}
 
-      {lojas.length === 0 && <p>Todas as compras desta fatura já estão anotadas.</p>}
+        {larga && concluir}
+      </div>
+
+      <div className="painel principal">
+        {semPar.length > 0 && (
+          <section>
+            <h2>Para conferir</h2>
+            <p className="apoio">
+              Está anotado no cartão, mas não veio neste arquivo. Se foi engano, marque para apagar.
+            </p>
+            <ul className="lista">
+              {semPar.map(({ id, loja, data, valor }) => (
+                <li key={id}>
+                  <label className="nome marcar">
+                    <input type="checkbox" checked={apagar.has(id)} onChange={() => marcar(id)} />
+                    <span>
+                      {loja}
+                      <small>{diaEMes(data)}</small>
+                    </span>
+                  </label>
+                  <span className="valor">{formatar(valor)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {lojas.length > 0 && (
+          <section>
+            <header className="linha">
+              <h2>Compras novas</h2>
+              <strong>{formatar(somar(novos))}</strong>
+            </header>
+            <p className="apoio">A categoria que você escolher vale para as próximas compras.</p>
+            <ul className="lista novas">
+              {lojas.map(({ chave, total, gastos: daLoja }) => (
+                <li key={chave}>
+                  <div className="nome">
+                    {daLoja[0]?.loja}
+                    <small>{descrever(daLoja)}</small>
+                    <select
+                      aria-label={`Categoria de ${daLoja[0]?.loja}`}
+                      value={categorias.get(chave) ?? daLoja[0]?.categoria}
+                      onChange={(evento) => escolher(chave, evento.target.value)}
+                    >
+                      {opcoes.map((categoria) => (
+                        <option key={categoria} value={categoria}>
+                          {nomeDaCategoria(categoria)}
+                        </option>
+                      ))}
+                      <option value={NOVA}>Nova categoria…</option>
+                    </select>
+                  </div>
+                  <span className="valor">{formatar(total)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {lojas.length === 0 && <p>Todas as compras desta fatura já estão anotadas.</p>}
+      </div>
 
       {criandoPara !== null && (
         <FolhaDaNovaCategoria
@@ -229,13 +244,7 @@ function Conferencia({ fatura, mes, gastos, faturas, aoTrocar }: PropsConferenci
         />
       )}
 
-      <div className="barra">
-        <button type="button" className="botao" onClick={() => void gravar()}>
-          {novos.length === 0
-            ? 'Concluir'
-            : `Importar ${novos.length} ${novos.length === 1 ? 'compra' : 'compras'}`}
-        </button>
-      </div>
+      {!larga && <div className="barra">{concluir}</div>}
     </>
   )
 }

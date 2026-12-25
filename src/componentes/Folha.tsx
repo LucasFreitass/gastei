@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useLayoutEffect, useRef } from 'react'
+import { useTelaLarga } from '../ganchos.ts'
 
 interface Props {
   titulo: string
@@ -6,14 +7,22 @@ interface Props {
   children: ReactNode
 }
 
-/** Painel que sobe de baixo. Usa dialog para prender o foco e fechar com Esc. */
+/** Painel que sobe de baixo ou, na tela larga, abre no centro. O dialog prende o foco. */
 export function Folha({ titulo, aoFechar, children }: Props) {
   const referencia = useRef<HTMLDialogElement>(null)
+  // Selecionar um texto com o mouse e soltar fora também conta como clique no fundo.
+  const apertouFora = useRef(false)
 
-  useEffect(() => {
+  const larga = useRef(useTelaLarga())
+
+  // Fecha antes de sair da página. Só assim o foco volta para o botão que abriu.
+  useLayoutEffect(() => {
     const dialogo = referencia.current
-    if (dialogo && !dialogo.open) dialogo.showModal()
-    return () => dialogo?.close()
+    if (!dialogo) return
+    if (!dialogo.open) dialogo.showModal()
+    // Com teclado, dá para digitar direto. No celular, o teclado cobriria a folha.
+    if (larga.current) dialogo.querySelector<HTMLInputElement>('input:not([type=radio])')?.focus()
+    return () => dialogo.close()
   }, [])
 
   return (
@@ -30,8 +39,11 @@ export function Folha({ titulo, aoFechar, children }: Props) {
         // Alguns navegadores fecham no segundo Esc sem avisar antes.
         if (referencia.current && !referencia.current.open) aoFechar()
       }}
+      onPointerDown={(evento) => {
+        apertouFora.current = evento.target === evento.currentTarget
+      }}
       onClick={(evento) => {
-        if (evento.target === evento.currentTarget) aoFechar()
+        if (apertouFora.current && evento.target === evento.currentTarget) aoFechar()
       }}
     >
       <div className="folha-conteudo">

@@ -203,3 +203,17 @@ Um salário repete todo mês, cai em um dia, pode ter um número certo de parcel
 Quem guarda ou doa uma porcentagem do que recebe escolhe o nome e quanto. Ao tocar em "Recebi", o app cria a conta com essa parte, que soma no mês e vence no último dia.
 
 O identificador dessa conta é calculado a partir da entrada e do mês. Assim, tocar duas vezes, corrigir o valor ou usar dois aparelhos sem internet nunca cria duas. Desfazer o recebimento apaga a conta, a não ser que ela já tenha sido paga.
+
+## 17. A tela larga reorganiza as mesmas telas
+
+Em um computador, o mês mostra o total, as contas e os gastos lado a lado. É o mesmo endereço, o mesmo código e os mesmos dados, sem uma versão separada.
+
+**Motivo:** duas versões teriam duas listas de defeitos. Quase toda a mudança é CSS, em um bloco só no fim de [`estilo.css`](../src/estilo.css). O React só entra quando algo muda de lugar, como o botão "Anotar gasto", que sai do rodapé e vai para o topo.
+
+- A medida é 60rem. Um celular deitado não chega lá e continua com uma coluna.
+- Os blocos que formam as colunas somem no celular com `display: contents`. A mudança foi conferida comparando imagens das telas antes e depois, sem nenhuma diferença.
+- A lista de gastos não tem tela própria na tela larga, porque já está ao lado do total. Um link antigo para ela abre o mês.
+
+**Teclado e mouse:** ao abrir um formulário, o cursor já está no primeiro campo e, ao fechar, o foco volta para o botão. No celular o cursor não entra sozinho, porque o teclado cobriria a folha.
+
+**Defeito achado no caminho:** selecionar um texto com o mouse e soltar fora da janela contava como clique no fundo. Ela fechava e perdia o que estava escrito. Agora só fecha se o clique também começou fora.

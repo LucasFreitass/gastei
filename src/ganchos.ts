@@ -58,6 +58,8 @@ export function useMes(mes: Mes) {
     const entradas = entradasDoMes(contas, registros, mes)
     return {
       contas: doMes,
+      /** Sem as faturas, porque as compras delas já estão nos gastos. */
+      fixas: doMes.filter(({ tipo }) => tipo === 'fixa'),
       entradas,
       recebido: somar(entradas.filter(({ pagaEm }) => pagaEm)),
       gastos,
@@ -72,6 +74,19 @@ export function useMes(mes: Mes) {
 /** O que a automação entregou e o app não soube ler, do mais antigo ao mais novo. */
 export const useRecebidos = (): Recebido[] =>
   useLiveQuery(() => banco.recebidos.orderBy('recebidoEm').toArray()) ?? []
+
+/** Em um computador ou tablet deitado cabem as colunas. Um celular deitado não chega lá. */
+const TELA_LARGA = '(min-width: 60rem)'
+
+function ouvirLargura(avisar: () => void) {
+  const largura = window.matchMedia(TELA_LARGA)
+  largura.addEventListener('change', avisar)
+  return () => largura.removeEventListener('change', avisar)
+}
+
+/** Para o que muda de lugar na tela larga. O resto fica no CSS, com a mesma medida. */
+export const useTelaLarga = (): boolean =>
+  useSyncExternalStore(ouvirLargura, () => window.matchMedia(TELA_LARGA).matches)
 
 export const useEnvio = () => useSyncExternalStore(ouvirEnvio, lerEnvio)
 

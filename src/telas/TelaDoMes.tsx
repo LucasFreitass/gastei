@@ -1,15 +1,17 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link } from 'wouter'
 import { FolhaDaConta } from '../componentes/FolhaDaConta.tsx'
 import { FormularioDeConta } from '../componentes/FormularioDeConta.tsx'
 import { FormularioDeGasto } from '../componentes/FormularioDeGasto.tsx'
 import { LinhaDaConta, prazo } from '../componentes/LinhaDaConta.tsx'
+import { ListaDeGastos } from '../componentes/ListaDeGastos.tsx'
 import { ParaDevolver } from '../componentes/ParaDevolver.tsx'
 import { diaEHora, mesDe, nomeDoMes, parteDoMes, somarMeses } from '../dominio/datas.ts'
 import { formatar } from '../dominio/dinheiro.ts'
+import { minhaParte } from '../dominio/divisao.ts'
 import type { Aviso } from '../dominio/mes.ts'
 import type { Centavos, ContaDoMes, Data, Mes, Recebido } from '../dominio/tipos.ts'
-import { useHoje, useMes, useRecebidos } from '../ganchos.ts'
+import { useHoje, useMes, useRecebidos, useTelaLarga } from '../ganchos.ts'
 
 const RECADO: Record<Aviso, string> = {
   tranquilo: 'Dentro do limite no dia a dia',
@@ -26,141 +28,169 @@ type Aberta =
 export function TelaDoMes({ mes }: { mes: Mes }) {
   const hoje = useHoje()
   const dados = useMes(mes)
+  const larga = useTelaLarga()
   const [aberta, setAberta] = useState<Aberta>(null)
   const fechar = () => setAberta(null)
 
   if (!dados) return null
-  const { contas, entradas, resumo, limiteDiaADia, totalAntigo } = dados
+  const { contas, fixas, entradas, gastos, resumo, limiteDiaADia, totalAntigo } = dados
   const esperadas = entradas.filter(({ pagaEm, vencimento }) => !pagaEm && vencimento <= hoje)
   const esteMes = nomeDoMes(mes, hoje)
+  const anotar = (
+    <button type="button" className="botao" onClick={() => setAberta({ folha: 'gasto' })}>
+      Anotar gasto
+    </button>
+  )
 
   return (
     <>
-      <main>
-        <Navegacao mes={mes} hoje={hoje} />
+      <main className="lado-a-lado do-mes">
+        <Navegacao mes={mes} hoje={hoje}>
+          {larga && anotar}
+        </Navegacao>
 
-        <section aria-labelledby="titulo-total">
-          <h1 id="titulo-total">Já gastei em {esteMes}</h1>
-          <p className="total">
-            <mark>{formatar(totalAntigo ?? resumo.total)}</mark>
-          </p>
-          {totalAntigo !== null && (
-            <p className="apoio">
-              Este mês é anterior ao app. Das anotações antigas, ficou só o total.
+        <div className="painel fixo">
+          <section aria-labelledby="titulo-total">
+            <h1 id="titulo-total">Já gastei em {esteMes}</h1>
+            <p className="total">
+              <mark>{formatar(totalAntigo ?? resumo.total)}</mark>
             </p>
-          )}
-          {totalAntigo === null && resumo.limite !== null && (
-            <p className="apoio">de {formatar(resumo.limite)} planejados para o mês</p>
-          )}
-          {totalAntigo === null && (
-            <dl className="dupla">
-              <div>
-                <dt>Fixo e parcelas</dt>
-                <dd>{formatar(resumo.fixo)}</dd>
-              </div>
-              <div>
-                <dt>Dia a dia</dt>
-                <dd>{formatar(resumo.diaADia)}</dd>
-              </div>
-            </dl>
-          )}
-          <div className="linha atalhos">
-            <Link href={`/${mes}/gastos`} className="atalho">
-              Ver onde gastei
-            </Link>
-            <Link href={`/${mes}/comparar`} className="atalho">
-              Comparar meses
-            </Link>
-            <Link href={`/${mes}/entradas`} className="atalho">
-              Entradas
-            </Link>
-          </div>
-        </section>
-
-        {mesDe(hoje) === mes && (
-          <ParaConferir aoAbrir={(recebido) => setAberta({ folha: 'conferir', recebido })} />
-        )}
-        {esperadas.length > 0 && (
-          <section aria-labelledby="titulo-esperadas">
-            <h2 id="titulo-esperadas">Já recebeu?</h2>
-            <ul className="lista">
-              {esperadas.map((entrada) => (
-                <LinhaDaConta
-                  key={entrada.id}
-                  conta={entrada}
-                  mes={mes}
-                  hoje={hoje}
-                  aoAbrir={() => setAberta({ folha: 'conta', conta: entrada })}
-                />
-              ))}
-            </ul>
-          </section>
-        )}
-        {mesDe(hoje) === mes && <FaltaDoMesAnterior mes={mes} hoje={hoje} />}
-
-        {totalAntigo !== null ? null : limiteDiaADia !== null && resumo.aviso !== null ? (
-          <section className="cartao" data-aviso={resumo.aviso} aria-labelledby="titulo-ritmo">
-            <h2 id="titulo-ritmo">{RECADO[resumo.aviso]}</h2>
-            <Regua
-              usado={resumo.diaADia}
-              limite={limiteDiaADia}
-              hoje={mesDe(hoje) === mes ? hoje : null}
-            />
-          </section>
-        ) : (
-          <section className="cartao">
-            <h2>Quanto você quer gastar no dia a dia?</h2>
-            <p className="apoio">Com um limite, o app avisa antes de o mês passar da conta.</p>
-            <Link href="/ajustes" className="atalho">
-              Escolher o limite
-            </Link>
-          </section>
-        )}
-
-        {(totalAntigo === null || contas.length > 0) && (
-          <section aria-labelledby="titulo-contas">
-            <header className="linha">
-              <h2 id="titulo-contas">Contas do mês</h2>
-              {contas.length > 0 && (
-                <strong>
-                  {resumo.faltaPagar > 0 ? `Falta ${formatar(resumo.faltaPagar)}` : 'Tudo pago'}
-                </strong>
+            {totalAntigo !== null && (
+              <p className="apoio">
+                Este mês é anterior ao app. Das anotações antigas, ficou só o total.
+              </p>
+            )}
+            {totalAntigo === null && resumo.limite !== null && (
+              <p className="apoio">de {formatar(resumo.limite)} planejados para o mês</p>
+            )}
+            {totalAntigo === null && (
+              <dl className="dupla">
+                <div>
+                  <dt>Fixo e parcelas</dt>
+                  <dd>{formatar(resumo.fixo)}</dd>
+                </div>
+                <div>
+                  <dt>Dia a dia</dt>
+                  <dd>{formatar(resumo.diaADia)}</dd>
+                </div>
+              </dl>
+            )}
+            <div className="linha atalhos">
+              {!larga && (
+                <Link href={`/${mes}/gastos`} className="atalho">
+                  Ver onde gastei
+                </Link>
               )}
-            </header>
-            <ul className="lista">
-              {contas.map((conta) => (
-                <LinhaDaConta
-                  key={conta.id}
-                  conta={conta}
-                  mes={mes}
-                  hoje={hoje}
-                  aoAbrir={() => setAberta({ folha: 'conta', conta })}
-                />
-              ))}
-            </ul>
-            <div className="linha">
-              <button
-                type="button"
-                className="discreto"
-                onClick={() => setAberta({ folha: 'nova-conta' })}
-              >
-                Adicionar conta
-              </button>
-              <Link href="/importar" className="atalho">
-                Importar fatura
+              <Link href={`/${mes}/comparar`} className="atalho">
+                Comparar meses
+              </Link>
+              <Link href={`/${mes}/entradas`} className="atalho">
+                Entradas
               </Link>
             </div>
           </section>
-        )}
 
-        {mesDe(hoje) === mes && <ParaDevolver />}
+          {mesDe(hoje) === mes && (
+            <ParaConferir aoAbrir={(recebido) => setAberta({ folha: 'conferir', recebido })} />
+          )}
+          {esperadas.length > 0 && (
+            <section aria-labelledby="titulo-esperadas">
+              <h2 id="titulo-esperadas">Já recebeu?</h2>
+              <ul className="lista">
+                {esperadas.map((entrada) => (
+                  <LinhaDaConta
+                    key={entrada.id}
+                    conta={entrada}
+                    mes={mes}
+                    hoje={hoje}
+                    aoAbrir={() => setAberta({ folha: 'conta', conta: entrada })}
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
+          {mesDe(hoje) === mes && <FaltaDoMesAnterior mes={mes} hoje={hoje} />}
+
+          {totalAntigo !== null ? null : limiteDiaADia !== null && resumo.aviso !== null ? (
+            <section className="cartao" data-aviso={resumo.aviso} aria-labelledby="titulo-ritmo">
+              <h2 id="titulo-ritmo">{RECADO[resumo.aviso]}</h2>
+              <Regua
+                usado={resumo.diaADia}
+                limite={limiteDiaADia}
+                hoje={mesDe(hoje) === mes ? hoje : null}
+              />
+            </section>
+          ) : (
+            <section className="cartao">
+              <h2>Quanto você quer gastar no dia a dia?</h2>
+              <p className="apoio">Com um limite, o app avisa antes de o mês passar da conta.</p>
+              <Link href="/ajustes" className="atalho">
+                Escolher o limite
+              </Link>
+            </section>
+          )}
+        </div>
+
+        <div className="painel">
+          {(totalAntigo === null || contas.length > 0) && (
+            <section aria-labelledby="titulo-contas">
+              <header className="linha">
+                <h2 id="titulo-contas">Contas do mês</h2>
+                {contas.length > 0 && (
+                  <strong>
+                    {resumo.faltaPagar > 0 ? `Falta ${formatar(resumo.faltaPagar)}` : 'Tudo pago'}
+                  </strong>
+                )}
+              </header>
+              <ul className="lista">
+                {contas.map((conta) => (
+                  <LinhaDaConta
+                    key={conta.id}
+                    conta={conta}
+                    mes={mes}
+                    hoje={hoje}
+                    aoAbrir={() => setAberta({ folha: 'conta', conta })}
+                  />
+                ))}
+              </ul>
+              <div className="linha">
+                <button
+                  type="button"
+                  className="discreto"
+                  onClick={() => setAberta({ folha: 'nova-conta' })}
+                >
+                  Adicionar conta
+                </button>
+                <Link href="/importar" className="atalho">
+                  Importar fatura
+                </Link>
+              </div>
+            </section>
+          )}
+
+          {mesDe(hoje) === mes && <ParaDevolver />}
+        </div>
+
+        {larga && totalAntigo === null && (
+          <section className="principal" aria-labelledby="titulo-gastos">
+            <ListaDeGastos
+              mes={mes}
+              gastos={gastos}
+              contas={fixas}
+              quanto={minhaParte}
+              vazia="Nenhum gasto anotado neste mês."
+              cabecalho={(soma) => (
+                <header className="linha">
+                  <h2 id="titulo-gastos">Onde gastei</h2>
+                  <strong>{formatar(soma)}</strong>
+                </header>
+              )}
+            />
+          </section>
+        )}
       </main>
 
-      <div className="barra">
-        <button type="button" className="botao" onClick={() => setAberta({ folha: 'gasto' })}>
-          Anotar gasto
-        </button>
-      </div>
+      {!larga && <div className="barra">{anotar}</div>}
 
       {aberta?.folha === 'gasto' && <FormularioDeGasto aoFechar={fechar} />}
       {aberta?.folha === 'conferir' && (
@@ -174,7 +204,7 @@ export function TelaDoMes({ mes }: { mes: Mes }) {
   )
 }
 
-function Navegacao({ mes, hoje }: { mes: Mes; hoje: Data }) {
+function Navegacao({ mes, hoje, children }: { mes: Mes; hoje: Data; children: ReactNode }) {
   const [anterior, seguinte] = [somarMeses(mes, -1), somarMeses(mes, 1)]
   return (
     <nav className="linha" aria-label="Meses">
@@ -188,6 +218,7 @@ function Navegacao({ mes, hoje }: { mes: Mes; hoje: Data }) {
       <Link href="/ajustes" className="ajustes">
         Ajustes
       </Link>
+      {children}
     </nav>
   )
 }

@@ -35,7 +35,7 @@ function Fatura({ conta, mes }: { conta: ContaDoMes; mes: Mes }) {
   const dividida = gastos.some(({ divisao }) => divisao)
 
   const cabecalho = (
-    <section>
+    <section className="fixo">
       <h1 className="com-selo">
         <Selo nome={conta.nome} cor={conta.cor} />
         {conta.nome} em {nomeDoMes(mes, hoje)}
@@ -79,7 +79,7 @@ function Fatura({ conta, mes }: { conta: ContaDoMes; mes: Mes }) {
   )
 
   return (
-    <main>
+    <main className="lado-a-lado">
       <nav className="linha">
         <Link href={`/${mes}`}>‹ Voltar</Link>
       </nav>
@@ -94,7 +94,7 @@ function Fatura({ conta, mes }: { conta: ContaDoMes; mes: Mes }) {
       ) : (
         <>
           {cabecalho}
-          <section className="cartao">
+          <section className="cartao principal">
             <h2>Nenhuma compra ainda</h2>
             <p className="apoio">
               Importe o arquivo desta fatura (Excel, CSV ou PDF) para ver cada compra. As que você

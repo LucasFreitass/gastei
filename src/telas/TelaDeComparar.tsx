@@ -11,12 +11,13 @@ import {
 import { mesCurto, mesDe, nomeDoMes, somarMeses } from '../dominio/datas.ts'
 import { formatar } from '../dominio/dinheiro.ts'
 import type { Centavos, Mes } from '../dominio/tipos.ts'
-import { useHoje } from '../ganchos.ts'
+import { useHoje, useTelaLarga } from '../ganchos.ts'
 
 /** Um gráfico só, para uma pergunta só: este mês está mais caro que o normal? */
 export function TelaDeComparar({ mes }: { mes: Mes }) {
   const hoje = useHoje()
   const atual = mesDe(hoje)
+  const larga = useTelaLarga()
   // Um mês futuro só tem as contas fixas, então não dá para comparar.
   const [escolhido, setEscolhido] = useState(mes < atual ? mes : atual)
   const [fim, setFim] = useState(() => {
@@ -48,7 +49,7 @@ export function TelaDeComparar({ mes }: { mes: Mes }) {
   }
 
   return (
-    <main>
+    <main className="lado-a-lado comparar">
       <nav className="linha">
         <Link href={`/${mes}`}>‹ Voltar</Link>
       </nav>
@@ -59,38 +60,40 @@ export function TelaDeComparar({ mes }: { mes: Mes }) {
         </section>
       ) : (
         <>
-          <section aria-live="polite">
-            <h1>
-              {doEscolhido.mes === atual ? 'Até agora, em ' : 'Gastei em '}
-              {nomeDoMes(doEscolhido.mes, hoje)}
-            </h1>
-            <p className="total menor">{formatar(doEscolhido.total)}</p>
-            <p>{compararComMedia(doEscolhido.total, media)}</p>
-          </section>
+          <div className="painel">
+            <section aria-live="polite">
+              <h1>
+                {doEscolhido.mes === atual ? 'Até agora, em ' : 'Gastei em '}
+                {nomeDoMes(doEscolhido.mes, hoje)}
+              </h1>
+              <p className="total menor">{formatar(doEscolhido.total)}</p>
+              <p>{compararComMedia(doEscolhido.total, media)}</p>
+            </section>
 
-          <Colunas
-            totais={totais}
-            fim={fim}
-            media={media}
-            escolhido={doEscolhido.mes}
-            hoje={hoje}
-            aoEscolher={setEscolhido}
-          />
+            <Colunas
+              totais={totais}
+              fim={fim}
+              media={media}
+              escolhido={doEscolhido.mes}
+              hoje={hoje}
+              aoEscolher={setEscolhido}
+            />
 
-          <section>
-            {!doEscolhido.antigo && (
-              <Link href={`/${doEscolhido.mes}/gastos`} className="atalho">
-                Ver onde gastei em {nomeDoMes(doEscolhido.mes, hoje)}
-              </Link>
-            )}
-            {totais.some(({ antigo }) => antigo) && (
-              <p className="apoio">
-                Os meses anteriores ao app têm só o total, das anotações antigas.
-              </p>
-            )}
-          </section>
+            <section>
+              {!doEscolhido.antigo && (
+                <Link href={`/${doEscolhido.mes}/gastos`} className="atalho">
+                  Ver onde gastei em {nomeDoMes(doEscolhido.mes, hoje)}
+                </Link>
+              )}
+              {totais.some(({ antigo }) => antigo) && (
+                <p className="apoio">
+                  Os meses anteriores ao app têm só o total, das anotações antigas.
+                </p>
+              )}
+            </section>
+          </div>
 
-          <details className="grupo">
+          <details className="grupo principal" open={larga}>
             <summary>
               <span className="abre">Ver os valores em lista</span>
             </summary>

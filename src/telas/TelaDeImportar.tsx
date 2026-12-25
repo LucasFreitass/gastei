@@ -4,8 +4,10 @@ import { Erro } from '../componentes/Campos.tsx'
 import { RevisaoDaFatura } from '../componentes/RevisaoDaFatura.tsx'
 import type { Fatura } from '../dominio/tipos.ts'
 import { ArquivoInvalido } from '../fatura/arquivo.ts'
+import { useTelaLarga } from '../ganchos.ts'
 
 export function TelaDeImportar() {
+  const larga = useTelaLarga()
   const [fatura, setFatura] = useState<Fatura | null>(null)
   const [lendo, setLendo] = useState(false)
   const [erro, setErro] = useState('')
@@ -30,7 +32,7 @@ export function TelaDeImportar() {
   }
 
   return (
-    <main>
+    <main className={fatura ? 'lado-a-lado' : undefined}>
       <nav className="linha">
         <Link href="/">‹ Voltar</Link>
       </nav>
@@ -50,7 +52,11 @@ export function TelaDeImportar() {
               disabled={lendo}
               onChange={(evento) => void ler(evento)}
             />
-            {lendo ? 'Lendo a fatura' : 'Escolher arquivo'}
+            {lendo
+              ? 'Lendo a fatura'
+              : larga
+                ? 'Escolher ou arrastar o arquivo'
+                : 'Escolher arquivo'}
           </label>
           <Erro>{erro}</Erro>
           <p className="apoio">
