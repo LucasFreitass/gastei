@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { textoDoAtalho } from '../src/dominio/atalho.ts'
-import { acharValor, lerCompra } from '../src/dominio/compra.ts'
+import { acharValor, lerCompra, resumirTexto } from '../src/dominio/compra.ts'
 
 const ler = (texto: string) => {
   const compra = lerCompra({ id: 'x', texto, recebidoEm: '2027-01-14T15:00:00+00:00' })
@@ -38,6 +38,18 @@ test('na conferência, o valor já vem preenchido quando existe', () => {
   expect(acharValor('Compra de R$ 1.050,00 em análise')).toBe(105000)
   expect(acharValor('Compra de US$ 10,00')).toBeNull()
   expect(acharValor('R$ 99.999.999.999,00')).toBeNull()
+})
+
+test.each([
+  // O teste do atalho não tem compra: sobra só o "em".
+  [' em ', ''],
+  ['', ''],
+  [' em Padaria Aurora', 'Padaria Aurora'],
+  ['R$ 23,45 em ', 'R$ 23,45'],
+  ['Compra em análise na LOJA SOL', 'Compra em análise na LOJA SOL'],
+  ['Empório Central', 'Empório Central'],
+])('na conferência, "%s" aparece como "%s"', (texto, resumo) => {
+  expect(resumirTexto(texto)).toBe(resumo)
 })
 
 describe('texto do atalho', () => {

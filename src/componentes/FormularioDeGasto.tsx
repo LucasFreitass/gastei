@@ -5,7 +5,7 @@ import { banco } from '../dados/atual.ts'
 import { mudar } from '../dados/banco.ts'
 import { trocarPorGasto } from '../dados/recebidos.ts'
 import { aprender, categorizar, TAMANHO_DO_NOME } from '../dominio/categorias.ts'
-import { acharValor, diaDe } from '../dominio/compra.ts'
+import { acharValor, diaDe, resumirTexto } from '../dominio/compra.ts'
 import type { Categoria, Gasto, Meio, Recebido } from '../dominio/tipos.ts'
 import { useCategorias, useHoje, useNomeDaCategoria } from '../ganchos.ts'
 import { Campo, CampoDeValor, Erro, Escolha, SEM_VALOR } from './Campos.tsx'
@@ -83,7 +83,12 @@ export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
   const titulo = gasto ? 'Editar gasto' : recebido ? 'Conferir gasto' : 'Anotar gasto'
   return (
     <Folha titulo={titulo} aoFechar={aoFechar}>
-      {recebido && <blockquote>{recebido.texto}</blockquote>}
+      {recebido && (
+        <OQueChegou
+          texto={resumirTexto(recebido.texto)}
+          aoApagar={() => void apagar('recebidos', recebido.id)}
+        />
+      )}
       <form onSubmit={(evento) => void salvar(evento)}>
         <CampoDeValor
           rotulo={sinal < 0 ? 'Valor do estorno' : 'Valor'}
@@ -147,16 +152,24 @@ export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
             Apagar gasto
           </button>
         )}
-        {recebido && (
-          <button
-            type="button"
-            className="discreto apagar"
-            onClick={() => void apagar('recebidos', recebido.id)}
-          >
-            Não é um gasto
-          </button>
-        )}
       </form>
     </Folha>
+  )
+}
+
+/** Vem antes do formulário: quem só quer apagar não precisa passar por ele. */
+function OQueChegou({ texto, aoApagar }: { texto: string; aoApagar: () => void }) {
+  return (
+    <div>
+      {texto && <blockquote>{texto}</blockquote>}
+      <p>
+        {texto
+          ? 'Se foi uma compra, complete e salve.'
+          : 'O aviso chegou sem valor nem loja. Se foi o teste do atalho, deu certo: toque em Não é um gasto. Se foi uma compra, complete e salve.'}
+      </p>
+      <button type="button" className="discreto apagar" onClick={aoApagar}>
+        Não é um gasto
+      </button>
+    </div>
   )
 }

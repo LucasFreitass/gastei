@@ -394,6 +394,22 @@ dd {
   color: var(--apoio);
 }
 
+/* A linha inteira é o botão, e o "Conferir" mostra onde tocar. */
+.conferir {
+  display: flex;
+  flex: 1;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+}
+
+.conferir .pagar {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
 .anterior {
   display: grid;
   gap: 0.25rem;

@@ -6,6 +6,7 @@ import { FormularioDeGasto } from '../componentes/FormularioDeGasto.tsx'
 import { LinhaDaConta, prazo } from '../componentes/LinhaDaConta.tsx'
 import { ListaDeGastos } from '../componentes/ListaDeGastos.tsx'
 import { ParaDevolver } from '../componentes/ParaDevolver.tsx'
+import { resumirTexto } from '../dominio/compra.ts'
 import { diaEHora, mesDe, nomeDoMes, parteDoMes, somarMeses } from '../dominio/datas.ts'
 import { formatar } from '../dominio/dinheiro.ts'
 import { minhaParte } from '../dominio/divisao.ts'
@@ -250,13 +251,16 @@ function ParaConferir({ aoAbrir }: { aoAbrir: (recebido: Recebido) => void }) {
   return (
     <section aria-labelledby="titulo-conferir">
       <h2 id="titulo-conferir">Para conferir</h2>
-      <p className="apoio">Chegou pela automação, mas não deu para anotar sozinho.</p>
+      <p className="apoio">Chegou pela automação, e o app não soube anotar.</p>
       <ul className="lista">
         {recebidos.map((recebido) => (
           <li key={recebido.id}>
-            <button type="button" className="nome" onClick={() => aoAbrir(recebido)}>
-              {recebido.texto}
-              <small>{diaEHora(recebido.recebidoEm)}</small>
+            <button type="button" className="conferir" onClick={() => aoAbrir(recebido)}>
+              <span className="nome">
+                {resumirTexto(recebido.texto) || 'Aviso sem valor nem loja'}
+                <small>{diaEHora(recebido.recebidoEm)}</small>
+              </span>
+              <span className="pagar">Conferir</span>
             </button>
           </li>
         ))}
