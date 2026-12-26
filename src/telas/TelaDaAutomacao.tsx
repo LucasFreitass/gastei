@@ -67,8 +67,9 @@ export function TelaDaAutomacao() {
       <section className="passo">
         <h2>3. Faça um teste</h2>
         <p>
-          Toque em ▶ no atalho e permita a conexão. Um aviso incompleto deve aparecer em Para
-          conferir, na tela do mês. Ele mostra que a ligação funciona e pode ser apagado.
+          Toque em ▶ no atalho e permita a conexão. Um aviso sem valor nem loja deve aparecer na
+          tela do mês: a ligação funciona. Toque em Conferir e depois em Não é um gasto, para
+          apagar.
         </p>
       </section>
     </main>

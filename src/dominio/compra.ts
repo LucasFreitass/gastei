@@ -67,6 +67,13 @@ const arrumar = (loja: string) =>
 /** O dia em que o texto chegou, no fuso do aparelho. */
 export const diaDe = (recebidoEm: string): Data => diaDeHoje(new Date(recebidoEm))
 
+/** O texto sem o "em" que o atalho põe entre o valor e a loja. Vazio se não veio nenhum dos dois. */
+export const resumirTexto = (texto: string): string =>
+  juntar(texto)
+    .replace(/^em(?= |$)/, '')
+    .replace(/ em$/, '')
+    .trim()
+
 /** O primeiro valor em reais do texto, para a pessoa não ter que digitar. */
 export function acharValor(texto: string): Centavos | null {
   return lerQuantia(new RegExp(VALOR).exec(juntar(texto))?.[1])

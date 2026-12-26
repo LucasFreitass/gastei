@@ -419,6 +419,13 @@ test('a compra que o iPhone envia entra sozinha, e a duvidosa espera', async ({
   await expect(page.getByRole('heading', { name: 'Para conferir' })).toBeHidden()
   await expect(total(page)).toHaveText(/83,45/)
 
+  // O teste do atalho chega sem valor nem loja, e dá para apagar.
+  expect((await enviar(chave, ' em ')).ok()).toBe(true)
+  await page.reload()
+  await page.getByRole('button', { name: /Aviso sem valor nem loja.*Conferir/ }).click()
+  await page.getByRole('button', { name: 'Não é um gasto' }).click()
+  await expect(page.getByRole('heading', { name: 'Para conferir' })).toBeHidden()
+
   // Depois de sincronizar de novo, nada volta nem se repete.
   await page.reload()
   await expect(total(page)).toHaveText(/83,45/)

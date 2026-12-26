@@ -19,7 +19,7 @@ No Gastei, abra **Ajustes → Automação do iPhone**:
 2. Crie a chave, copie e cole no lugar de `COLE_A_CHAVE_AQUI`.
 3. Toque em ▶ no atalho e escolha **Sempre Permitir** quando ele pedir para se conectar. Faça isso antes da primeira compra, porque com a tela bloqueada não dá para responder.
 
-O teste deixa um aviso incompleto em **Para conferir**, na tela do mês. Abra e toque em **Não é um gasto**.
+O teste deixa um aviso sem valor nem loja em **Para conferir**, na tela do mês. Toque em **Conferir** e depois em **Não é um gasto**.
 
 ### Montar à mão
 
