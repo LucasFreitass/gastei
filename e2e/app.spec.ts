@@ -225,10 +225,10 @@ test('com a janela aberta, arrastar não move a página de trás', async ({ page
         gestureSourceType: 'touch',
       })
     await arrastar(-300)
-    expect(await lugar()).toBe(antes)
     await arrastar(150)
+    // A posição chega à página depois do gesto. Só então dá para saber quem rolou.
+    await expect.poll(() => conteudo.evaluate((e) => Math.round(e.scrollTop))).toBeLessThan(fim)
     expect(await lugar()).toBe(antes)
-    expect(await conteudo.evaluate((e) => Math.round(e.scrollTop))).toBeLessThan(fim)
   }
 
   await janela.getByRole('button', { name: 'Fechar' }).click()
