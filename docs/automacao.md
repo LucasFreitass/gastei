@@ -41,7 +41,7 @@ Deixe a automação ligada, sem confirmação antes de executar e com permissão
 
 O app procura a fatura pelo nome do cartão. O nome da conta no Gastei precisa ter uma palavra igual: o cartão "Azul Visa" é da "Fatura do Azul". Com um cartão só, "Fatura do cartão" também funciona.
 
-Se nenhuma fatura combinar, o gasto é anotado do mesmo jeito. Toque nele e escolha em **Em qual fatura vem**.
+Se nenhuma fatura combinar, o gasto é anotado do mesmo jeito. Toque nele e escolha em **Qual cartão**.
 
 **O atalho é de antes desta opção?** Ele continua funcionando, mas não diz o cartão. No campo `p_texto`, depois da variável do estabelecimento, escreva ` no cartão ` e insira a variável do cartão.
 

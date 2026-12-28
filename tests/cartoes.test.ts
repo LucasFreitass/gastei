@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { acharFatura, faturasEm } from '../src/dominio/cartoes.ts'
+import { nomeDoCartao } from '../src/dominio/nomes.ts'
 import { conta } from './fabrica.ts'
 
 const fatura = (nome: string) => conta({ nome, tipo: 'fatura' })
@@ -28,4 +29,16 @@ test('um cartão encerrado e as outras contas ficam de fora', () => {
   const contas = [atual, antigo, conta()]
   expect(faturasEm(contas, '2027-01-31')).toEqual([antigo, atual])
   expect(faturasEm(contas, '2027-02-01')).toEqual([atual])
+})
+
+test.each([
+  ['Fatura Azul', 'Azul'],
+  ['Fatura do Azul', 'Azul'],
+  ['Fatura do cartão Azul Visa', 'Azul Visa'],
+  ['Cartão da Loja do Sol', 'Loja do Sol'],
+  ['Azul', 'Azul'],
+  ['Fatura do cartão', 'Fatura do cartão'],
+  ['Cartão', 'Cartão'],
+])('a conta "%s" é do cartão "%s"', (nome, cartao) => {
+  expect(nomeDoCartao(nome)).toBe(cartao)
 })

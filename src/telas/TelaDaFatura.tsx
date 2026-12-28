@@ -116,8 +116,8 @@ function Fatura({ conta, mes }: { conta: ContaDoMes; mes: Mes }) {
             <h2>Nenhuma compra ainda</h2>
             <p className="apoio">
               Importe o arquivo desta fatura (Excel, CSV ou PDF) para ver cada compra. As que você
-              já anotou entram também, sem repetir. Ao anotar um gasto no cartão, você também pode
-              escolher esta fatura.
+              já anotou entram também, sem repetir. Um gasto anotado neste cartão aparece aqui na
+              hora.
             </p>
           </section>
         </>

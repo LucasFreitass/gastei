@@ -7,6 +7,7 @@ import { trocarPorGasto } from '../dados/recebidos.ts'
 import { acharFatura, faturasEm } from '../dominio/cartoes.ts'
 import { aprender, categorizar, TAMANHO_DO_NOME } from '../dominio/categorias.ts'
 import { acharValor, diaDe, resumirTexto } from '../dominio/compra.ts'
+import { nomeDoCartao } from '../dominio/nomes.ts'
 import type { Categoria, FaturaDoGasto, Gasto, Meio, Recebido } from '../dominio/tipos.ts'
 import { useCategorias, useHoje, useNomeDaCategoria } from '../ganchos.ts'
 import { Campo, CampoDeValor, Erro, Escolha, SEM_VALOR } from './Campos.tsx'
@@ -148,10 +149,10 @@ export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
         />
         {meio === 'cartao' && faturas.length > 0 && (
           <Escolha
-            rotulo="Em qual fatura vem"
-            nome="fatura"
+            rotulo="Qual cartão"
+            nome="conta"
             opcoes={[
-              ...faturas.map(({ id, nome }) => ({ valor: id, texto: nome })),
+              ...faturas.map(({ id, nome }) => ({ valor: id, texto: nomeDoCartao(nome) })),
               { valor: SEM_FATURA, texto: 'Não sei' },
             ]}
             escolhida={daFatura}
