@@ -15,7 +15,12 @@ const resumo = ({ linhas }: Fatura) =>
 
 test('Excel da fatura aberta', () => {
   const fatura = lerPlanilha(planilha)
-  expect(fatura).toMatchObject({ vencimento: '2027-02-07', total: 50580, diferenca: 0 })
+  expect(fatura).toMatchObject({
+    vencimento: '2027-02-07',
+    total: 50580,
+    fechada: false,
+    diferenca: 0,
+  })
   expect(resumo(fatura)).toEqual([
     '2027-01-13 Padaria Aurora 1850',
     '2027-01-10 Posto Horizonte 15000',
@@ -29,7 +34,12 @@ test('Excel da fatura aberta', () => {
 
 test('PDF em duas colunas, sem as parcelas das próximas faturas', () => {
   const fatura = lerPaginas(duasColunas)
-  expect(fatura).toMatchObject({ vencimento: '2027-01-07', total: 28040, diferenca: 0 })
+  expect(fatura).toMatchObject({
+    vencimento: '2027-01-07',
+    total: 28040,
+    fechada: true,
+    diferenca: 0,
+  })
   expect(resumo(fatura)).toEqual([
     '2026-09-29 Moveis Lua 20000 3/5',
     '2026-12-02 Farmacia Vida 10000',
@@ -40,7 +50,12 @@ test('PDF em duas colunas, sem as parcelas das próximas faturas', () => {
 
 test('PDF em lista, com estorno e sem os pagamentos', () => {
   const fatura = lerPaginas(emLista)
-  expect(fatura).toMatchObject({ vencimento: '2027-01-08', total: 111000, diferenca: 0 })
+  expect(fatura).toMatchObject({
+    vencimento: '2027-01-08',
+    total: 111000,
+    fechada: true,
+    diferenca: 0,
+  })
   expect(resumo(fatura)).toEqual([
     '2026-11-30 Curso Rio 100000 2/6',
     '2026-12-05 Feira 7 12500',

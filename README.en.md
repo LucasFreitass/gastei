@@ -12,7 +12,7 @@ An app that tells me, halfway through the month, how much I have already spent a
 
 <img src="docs/assets/computador.png" alt="The same screen on a computer, in three columns: total and limit, bills of the month, and the expense list with search">
 
-> **In use, with two parts still being tested.** The app already tracks bills and income, imports card statements and works on phones and computers, online or offline. The iPhone automation and the alerts are waiting for their first real use. See the [status](#status).
+> **In use, with one part still being tested.** The app already tracks bills and income, records contactless purchases by itself, imports card statements and works on phones and computers, online or offline. The limit alert has arrived in real use, and the due date alert is next. See the [status](#status).
 
 ## The problem
 
@@ -35,7 +35,7 @@ Gastei starts from two ideas:
 | Manual entry | Amount and category, for bank transfers, cash or anything that slips through. | 1 |
 | Offline use | The app opens and records as usual. Changes are sent once the connection is back and show up on your other devices. | 1 |
 | Statement import | Reads Excel, CSV and PDF on the device itself, from open or closed statements. You review what is new before saving. | 2 |
-| Statement purchases | Tap a statement to see every purchase in it, with search and grouping. | Extra |
+| Statement purchases | Tap a statement to see every purchase in it, with search and grouping. A purchase that has just arrived is already there and counts toward the amount due, before the file is imported. | Extra |
 | Split expenses | The month total only counts your share. The app lists who still has to pay you back. | Extra |
 | Categories | The app picks one from the store name and learns from your corrections. You can add your own. | Extra |
 | Month comparison | One chart shows whether the month is above or below average. | Extra |
@@ -129,7 +129,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 - [x] **Stage 1:** database, login, fixed bills, manual entry and offline use
 - [x] **Stage 2:** Excel, CSV and PDF import
 - [x] **Extra:** statement purchases, split expenses, custom categories, month comparison and income
-- [ ] **Stage 3:** iPhone automation
+- [x] **Stage 3:** iPhone automation
 - [ ] **Stage 4:** due date and limit alerts
 - [x] **Stage 5:** desktop version
 - [x] Publish the app and the demo

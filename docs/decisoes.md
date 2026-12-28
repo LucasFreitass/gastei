@@ -47,7 +47,18 @@ Ao importar, as compras novas e as que já estavam anotadas ficam ligadas à con
 
 Com mais de um cartão, a ligação também evita engano: uma compra de mesmo valor em outra fatura é outra compra, e não a mesma. A exceção é a linha idêntica, com a mesma loja, data e valor. Ela muda de fatura, para corrigir quem importou o arquivo na conta errada.
 
-**Custo:** uma compra anotada só aparece dentro da fatura depois da importação, porque antes disso o app não sabe de que cartão ela é.
+### A compra aparece na fatura antes do arquivo
+
+A primeira versão só ligava a compra à fatura na importação. No uso, a compra feita há um minuto aparecia em "Onde gastei" e não aparecia na fatura, como se faltasse.
+
+Agora o atalho manda também o nome do cartão, e o app procura a fatura com uma palavra igual no nome: "Azul Visa" é da "Fatura do Azul". À mão, a pessoa escolhe. Na dúvida, o app não adivinha.
+
+- **O mês é uma previsão.** O app supõe que a fatura fecha uma semana antes de vencer. Nas faturas que serviram de base, foram de 7 a 10 dias. Por isso a compra guarda só o cartão, e o mês é calculado na hora.
+- **O arquivo tem a palavra final.** Na importação, a compra casa em qualquer mês do mesmo cartão e passa a ter a fatura confirmada.
+- **O valor a pagar é o do último arquivo mais as compras que não vieram nele.** Assim, ele acompanha a fatura aberta sem contar nada duas vezes.
+- Se a fatura fechada chega sem a compra, ela passa para a seguinte. Se também não vier nessa, deixa de contar, porque foi engano ou é de outro cartão.
+
+**Custo:** perto do fechamento, uma compra pode aparecer por alguns dias na fatura vizinha.
 
 ### Parcelas
 

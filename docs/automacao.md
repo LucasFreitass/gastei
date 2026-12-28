@@ -32,10 +32,18 @@ Se o Atalhos não tiver o campo de descrição, crie a automação com o gatilho
 | Cabeçalho `apikey` | A chave pública do projeto (`sb_publishable_...`) |
 | Corpo do Pedido | JSON |
 | `p_chave` (texto) | A chave criada no Gastei |
-| `p_texto` (texto), na Carteira | `[Valor] em [Estabelecimento]`, com as variáveis da transação |
+| `p_texto` (texto), na Carteira | `[Valor] em [Estabelecimento] no cartão [Cartão]`, com as variáveis da transação |
 | `p_texto` (texto), no aviso do banco | `[Corpo]`, com a variável da notificação |
 
 Deixe a automação ligada, sem confirmação antes de executar e com permissão para rodar com a tela bloqueada. No aviso do banco, adicione um filtro para o corpo conter "Compra aprovada". Assim, as outras notificações do banco não são enviadas.
+
+## Compra na fatura certa
+
+O app procura a fatura pelo nome do cartão. O nome da conta no Gastei precisa ter uma palavra igual: o cartão "Azul Visa" é da "Fatura do Azul". Com um cartão só, "Fatura do cartão" também funciona.
+
+Se nenhuma fatura combinar, o gasto é anotado do mesmo jeito. Toque nele e escolha em **Qual cartão**.
+
+**O atalho é de antes desta opção?** Ele continua funcionando, mas não diz o cartão. No campo `p_texto`, depois da variável do estabelecimento, escreva ` no cartão ` e insira a variável do cartão.
 
 ## Se a compra não aparecer
 

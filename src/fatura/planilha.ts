@@ -112,6 +112,7 @@ export function lerPlanilha(bytes: Uint8Array): Fatura {
     vencimento,
     total: subtotal ?? somar(linhas),
     linhas,
+    fechada: false,
     diferenca: subtotal === null ? null : soma - subtotal,
   }
 }

@@ -98,6 +98,7 @@ export async function comecarExemplo(banco: Banco, hoje: Data): Promise<void> {
           mes: m,
           valor: conta.valor,
           pagaEm: vencimento,
+          fechada: true,
         }),
       ),
   )
@@ -141,6 +142,7 @@ export async function comecarExemplo(banco: Banco, hoje: Data): Promise<void> {
     ...faturaDe(mes),
     valor: somar(gastos.filter(({ fatura }) => fatura?.mes === faturaDe(mes).mes)),
     pagaEm: null,
+    fechada: false,
   })
 
   await esvaziar(banco)

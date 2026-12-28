@@ -133,6 +133,27 @@ describe('com a fatura escolhida', () => {
     expect(conciliarCom([linha()], [deOutra, solto], desta).casados[0]?.gasto).toBe(solto)
   })
 
+  test('a compra que ainda não veio casa em qualquer mês do mesmo cartão', () => {
+    const doCartao = gasto({ loja: 'Loja Boa', fatura: { conta: desta.conta, mes: null } })
+    expect(conciliarCom([linha()], [doCartao], desta).casados[0]?.gasto).toBe(doCartao)
+  })
+
+  test('a que é de outro cartão não casa nem vai para conferir', () => {
+    const periodo = [linha({ data: '2027-01-05' }), linha({ data: '2027-01-20', valor: 100 })]
+    const doOutro = gasto({ loja: 'Loja Boa', valor: 7700, fatura: { conta: 'b', mes: null } })
+    expect(conciliarCom(periodo, [doOutro], desta).semPar).toEqual([])
+    const igual = { ...doOutro, data: '2027-01-05', valor: linha().valor }
+    expect(conciliarCom(periodo, [igual], desta).casados).toEqual([])
+  })
+
+  test('a que ainda não veio e é do período vai para conferir', () => {
+    const periodo = [linha({ data: '2027-01-05' }), linha({ data: '2027-01-20', valor: 100 })]
+    const falta = gasto({ valor: 7700, fatura: { conta: desta.conta, mes: null } })
+    expect(conciliarCom(periodo, [falta], desta).semPar).toEqual([falta])
+    const recente = { ...falta, data: '2027-01-19' }
+    expect(conciliarCom(periodo, [recente], desta).semPar).toEqual([])
+  })
+
   test('o que estava nela e sumiu do arquivo vai para conferir', () => {
     const cancelada = gasto({ valor: 7700, origem: 'importacao', fatura: desta })
     expect(conciliarCom([linha()], [cancelada], desta).semPar).toEqual([cancelada])

@@ -12,7 +12,7 @@ App para saber, no meio do mês, quanto já gastei e o que ainda falta pagar, se
 
 <img src="docs/assets/computador.png" alt="A mesma tela em um computador, em três colunas: o total e o limite, as contas do mês e a lista de gastos com busca">
 
-> **Em uso, com duas partes em teste.** O app já controla contas e entradas, importa a fatura do cartão e funciona no celular e no computador, com ou sem internet. A automação do iPhone e os avisos esperam o primeiro uso real. Veja o [andamento](#andamento).
+> **Em uso, com uma parte em teste.** O app já controla contas e entradas, anota sozinho as compras por aproximação, importa a fatura do cartão e funciona no celular e no computador, com ou sem internet. Dos avisos, o de limite já chegou no uso real, e falta o de vencimento. Veja o [andamento](#andamento).
 
 ## O problema
 
@@ -35,7 +35,7 @@ O Gastei parte de duas ideias:
 | Gasto manual | Valor e categoria, para Pix, dinheiro ou o que escapar. | 1 |
 | Sem internet | O app abre e anota normalmente. As mudanças são enviadas quando a conexão volta e aparecem nos outros aparelhos. | 1 |
 | Importação da fatura | Lê Excel, CSV e PDF no próprio aparelho, com a fatura aberta ou fechada. Você confere o que é novo antes de gravar. | 2 |
-| Compras da fatura | Toque na fatura para ver cada compra dela, com busca e grupos. | Extra |
+| Compras da fatura | Toque na fatura para ver cada compra dela, com busca e grupos. A compra que acabou de chegar já aparece e soma no valor a pagar, antes de importar o arquivo. | Extra |
 | Gasto dividido | O total do mês conta só a sua parte. O app lista quem ainda vai devolver. | Extra |
 | Categorias | O app escolhe pela loja e aprende com a sua correção. Dá para criar as suas. | Extra |
 | Comparar meses | Um gráfico mostra se o mês está acima ou abaixo da média. | Extra |
@@ -129,7 +129,7 @@ VITE_SUPABASE_KEY=sb_publishable_...
 - [x] **Etapa 1:** banco, login, contas fixas, gasto manual e uso sem internet
 - [x] **Etapa 2:** importação de Excel, CSV e PDF
 - [x] **Extra:** compras de cada fatura, gasto dividido, categorias próprias, comparação de meses e entradas
-- [ ] **Etapa 3:** automação do iPhone
+- [x] **Etapa 3:** automação do iPhone
 - [ ] **Etapa 4:** avisos de vencimento e de limite
 - [x] **Etapa 5:** versão para computador
 - [x] Publicação do app e da demonstração

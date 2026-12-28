@@ -3,7 +3,8 @@ import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { Banco, mudar } from '../src/dados/banco.ts'
 import { type Nuvem, sincronizar } from '../src/dados/sincronizar.ts'
-import { gasto } from './fabrica.ts'
+import type { Conta } from '../src/dominio/tipos.ts'
+import { conta, gasto } from './fabrica.ts'
 import { como, criarPessoa, criarPostgres, nuvemDe } from './postgres.ts'
 
 const COMPRA = 'R$ 23,45 em Padaria Aurora'
@@ -60,6 +61,27 @@ describe('o que o iPhone envia', () => {
     )
     expect(await celular.recebidos.count()).toBe(0)
     expect((await celular.chave.get(1))?.usadaEm).toBeTruthy()
+  })
+
+  test('já sai ligado à fatura do cartão que pagou', async () => {
+    const [agua, sol] = ['Fatura do Água', 'Fatura do Sol'].map((nome) =>
+      conta({ nome, tipo: 'fatura', dia: 7, desde: '2020-01' }),
+    )
+    for (const dados of [agua, sol]) {
+      await mudar(celular, { tabela: 'contas', acao: 'gravar', dados: dados as Conta })
+    }
+    const chave = await criarChave()
+    await enviar(chave, `${COMPRA} no cartão Agua Visa Gold`)
+    await enviar(chave, 'R$ 5,00 em Estacionamento')
+    await sincronizar(nuvem, celular)
+    await sincronizar(nuvem, celular)
+
+    const { gastos } = await nuvem.sincronizar([])
+    expect(gastos).toHaveLength(2)
+    expect(gastos).toContainEqual(
+      expect.objectContaining({ loja: 'Padaria Aurora', fatura: { conta: agua?.id, mes: null } }),
+    )
+    expect(gastos).toContainEqual(expect.objectContaining({ loja: 'Estacionamento', fatura: null }))
   })
 
   test('dois aparelhos ao mesmo tempo anotam um gasto só', async () => {

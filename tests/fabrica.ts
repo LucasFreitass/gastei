@@ -1,4 +1,4 @@
-import type { Conta, ContaDoMes, Gasto } from '../src/dominio/tipos.ts'
+import type { Conta, ContaDoMes, Gasto, Registro } from '../src/dominio/tipos.ts'
 
 export function gasto(dados: Partial<Gasto> = {}): Gasto {
   return {
@@ -37,10 +37,16 @@ export function contaDoMes(dados: Partial<ContaDoMes> = {}): ContaDoMes {
     nome: 'Aluguel',
     tipo: 'fixa',
     valor: 100000,
+    aConfirmar: 0,
     vencimento: '2027-01-10',
     pagaEm: null,
+    fechada: false,
     parcela: null,
     cor: null,
     ...dados,
   }
+}
+
+export function registro(dados: Partial<Registro> = {}): Registro {
+  return { conta: 'x', mes: '2027-01', valor: 100000, pagaEm: null, fechada: false, ...dados }
 }

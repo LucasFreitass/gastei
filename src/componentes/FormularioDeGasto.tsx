@@ -4,9 +4,11 @@ import { criarCategoria } from '../dados/ajustes.ts'
 import { banco } from '../dados/atual.ts'
 import { mudar } from '../dados/banco.ts'
 import { trocarPorGasto } from '../dados/recebidos.ts'
+import { acharFatura, faturasEm } from '../dominio/cartoes.ts'
 import { aprender, categorizar, TAMANHO_DO_NOME } from '../dominio/categorias.ts'
 import { acharValor, diaDe, resumirTexto } from '../dominio/compra.ts'
-import type { Categoria, Gasto, Meio, Recebido } from '../dominio/tipos.ts'
+import { nomeDoCartao } from '../dominio/nomes.ts'
+import type { Categoria, FaturaDoGasto, Gasto, Meio, Recebido } from '../dominio/tipos.ts'
 import { useCategorias, useHoje, useNomeDaCategoria } from '../ganchos.ts'
 import { Campo, CampoDeValor, Erro, Escolha, SEM_VALOR } from './Campos.tsx'
 import { CamposDaDivisao, comecarRascunho, lerRascunho } from './CamposDaDivisao.tsx'
@@ -20,6 +22,8 @@ const MEIOS: { valor: Meio; texto: string }[] = [
 
 /** A opção de criar uma categoria. Nenhuma categoria tem o nome vazio. */
 const NOVA = ''
+/** Nenhuma conta tem o identificador vazio. */
+const SEM_FATURA = ''
 
 interface Props {
   /** Para editar um gasto que já existe. */
@@ -46,10 +50,20 @@ export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
   const [nova, setNova] = useState('')
   const [meio, setMeio] = useState<Meio>(gasto?.meio ?? (recebido ? 'cartao' : 'pix'))
   const [data, setData] = useState(gasto?.data ?? (recebido ? diaDe(recebido.recebidoEm) : hoje))
+  const [conta, setConta] = useState(gasto ? (gasto.fatura?.conta ?? SEM_FATURA) : undefined)
+  const contas = useLiveQuery(() => banco.contas.toArray()) ?? []
   const [erro, setErro] = useState('')
 
   // Enquanto a pessoa não escolhe, a loja sugere a categoria.
   const marcada = escolhida ?? categorizar(loja, aprendidas)
+  const faturas = faturasEm(contas, data)
+  // Com um cartão só, é a dele. Com mais de um, a pessoa escolhe.
+  const daFatura = conta ?? acharFatura(null, faturas)?.id ?? SEM_FATURA
+
+  function lerFatura(): FaturaDoGasto | null {
+    if (meio !== 'cartao' || daFatura === SEM_FATURA) return null
+    return gasto?.fatura?.conta === daFatura ? gasto.fatura : { conta: daFatura, mes: null }
+  }
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
@@ -67,7 +81,7 @@ export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
       origem: gasto?.origem ?? (recebido ? 'automacao' : 'manual'),
       meio,
       parcela: gasto?.parcela ?? null,
-      fatura: (meio === 'cartao' && gasto?.fatura) || null,
+      fatura: lerFatura(),
       divisao,
     }
     if (recebido) await mudar(banco, ...trocarPorGasto(recebido, dados))
@@ -133,6 +147,18 @@ export function FormularioDeGasto({ gasto, recebido, aoFechar }: Props) {
           escolhida={meio}
           aoEscolher={setMeio}
         />
+        {meio === 'cartao' && faturas.length > 0 && (
+          <Escolha
+            rotulo="Qual cartão"
+            nome="conta"
+            opcoes={[
+              ...faturas.map(({ id, nome }) => ({ valor: id, texto: nomeDoCartao(nome) })),
+              { valor: SEM_FATURA, texto: 'Não sei' },
+            ]}
+            escolhida={daFatura}
+            aoEscolher={setConta}
+          />
+        )}
         <Campo
           rotulo="Data"
           type="date"

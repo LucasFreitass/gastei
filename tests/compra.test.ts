@@ -28,10 +28,22 @@ test.each([
   'Pix de R$ 50,00 recebido no dia 14/01',
   'R$ 0,00 em Padaria Aurora',
   'R$ 23,45 em ',
+  'R$ 23,45 em  no cartão Azul Visa',
   'R$ 99.999.999.999,00 em Padaria Aurora',
   'Sua fatura fechou',
 ])('deixa para conferir: %s', (texto) => {
   expect(ler(texto)).toBeNull()
+})
+
+test.each([
+  ['R$ 23,45 em Padaria Aurora no cartão Azul Visa', 'Padaria Aurora', 'Azul Visa'],
+  ['R$ 23,45 em Padaria Aurora no cartão ', 'Padaria Aurora', null],
+  // Um atalho antigo não manda o cartão.
+  ['R$ 23,45 em Padaria Aurora', 'Padaria Aurora', null],
+  ['Compra aprovada de R$ 5,00 em X no dia 14/01 às 12:00 no seu cartão Azul. Até!', 'X', 'Azul'],
+])('separa a loja do cartão: %s', (texto, loja, cartao) => {
+  const recebido = { id: 'x', texto, recebidoEm: '2027-01-14T15:00:00+00:00' }
+  expect(lerCompra(recebido)).toMatchObject({ loja, cartao })
 })
 
 test('na conferência, o valor já vem preenchido quando existe', () => {
@@ -42,10 +54,12 @@ test('na conferência, o valor já vem preenchido quando existe', () => {
 
 test.each([
   // O teste do atalho não tem compra: sobra só o "em".
+  [' em  no cartão ', ''],
   [' em ', ''],
   ['', ''],
   [' em Padaria Aurora', 'Padaria Aurora'],
   ['R$ 23,45 em ', 'R$ 23,45'],
+  ['R$ 23,45 em  no cartão ', 'R$ 23,45'],
   ['Compra em análise na LOJA SOL', 'Compra em análise na LOJA SOL'],
   ['Empório Central', 'Empório Central'],
 ])('na conferência, "%s" aparece como "%s"', (texto, resumo) => {

@@ -6,7 +6,7 @@ import { banco } from '../dados/atual.ts'
 import { importar } from '../dados/importar.ts'
 import { aprender, categorizar, TAMANHO_DO_NOME } from '../dominio/categorias.ts'
 import { conciliar, datarParcelas } from '../dominio/conciliacao.ts'
-import { contasDoMes, faturaDe, mesQueFecha } from '../dominio/contas.ts'
+import { contasDoMes, faturaDe, jaFechou, mesQueFecha } from '../dominio/contas.ts'
 import { diaEMes, mesDe, nomeDoMes } from '../dominio/datas.ts'
 import { formatar, somar } from '../dominio/dinheiro.ts'
 import { herdarDivisao, valorInteiro } from '../dominio/divisao.ts'
@@ -100,6 +100,7 @@ function Conferencia({ fatura, mes, gastos, faturas, aoTrocar }: PropsConferenci
       apagar: semPar.filter(({ id }) => apagar.has(id)),
       conta: escolhida,
       total: fatura.total,
+      fechada: fatura.fechada || (fatura.vencimento !== null && jaFechou(fatura.vencimento, hoje)),
     })
     if (escolhida) return irPara(`/${mes}/fatura/${escolhida.id}`)
     const ultima = fatura.linhas

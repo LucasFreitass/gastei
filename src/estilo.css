@@ -805,11 +805,22 @@ input::placeholder {
   border-left: 3px solid var(--marca);
 }
 
+/* A página atrás de uma janela aberta, em componentes/fundo.ts. */
+.presa {
+  overscroll-behavior: none;
+}
+
+.presa body {
+  position: fixed;
+  inset: var(--descida) 0 auto;
+}
+
 .folha {
   width: 100%;
   max-width: 30rem;
   max-height: 92dvh;
   padding: 0;
+  overflow: hidden;
   margin: auto auto 0;
   border: 0;
   border-radius: 1.25rem 1.25rem 0 0;
@@ -824,6 +835,9 @@ input::placeholder {
 .folha-conteudo {
   display: grid;
   gap: 1.25rem;
+  max-height: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 1rem 1.25rem calc(env(safe-area-inset-bottom) + 1.5rem);
 }
 

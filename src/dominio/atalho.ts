@@ -11,7 +11,7 @@ const GATILHO: Record<Origem, string> = {
 /** O app reconhece estes dois formatos em `lerCompra`. */
 const TEXTO: Record<Origem, string> = {
   carteira:
-    'o valor da transação, um espaço, a palavra em, outro espaço e o nome do estabelecimento',
+    'o valor da transação, a palavra em, o nome do estabelecimento, as palavras no cartão e o nome do cartão, com um espaço entre cada parte',
   notificacao: 'o corpo da notificação recebida',
 }
 

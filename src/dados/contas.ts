@@ -5,19 +5,22 @@ import { type Banco, mudar } from './banco.ts'
 /** Guarda o valor junto com o pagamento: mudar a conta depois não altera o que foi pago. */
 export async function pagar(banco: Banco, conta: ContaDoMes, dia: Data): Promise<void> {
   const mes = mesDe(conta.vencimento)
-  const dados = { conta: conta.id, mes, valor: conta.valor, pagaEm: dia }
+  const { id, valor, fechada } = conta
+  const dados = { conta: id, mes, valor, pagaEm: dia, fechada }
   await mudar(banco, { tabela: 'registros', acao: 'gravar', dados })
 }
 
 /** Volta a conta ao que era antes de paga, mantendo o valor próprio do mês, se houver. */
 export async function desfazerPagamento(banco: Banco, conta: ContaDoMes): Promise<void> {
-  const { id, valor } = conta
+  const { id, fechada, aConfirmar } = conta
   const mes = mesDe(conta.vencimento)
-  const valorPadrao = (await banco.contas.get(id))?.valor
+  const previsto = Math.max((await banco.contas.get(id))?.valor ?? 0, aConfirmar)
+  // As compras sem arquivo voltam a ser somadas, então saem do valor guardado.
+  const dados = { conta: id, mes, valor: conta.valor - aConfirmar, pagaEm: null, fechada }
   await mudar(
     banco,
-    valor === valorPadrao
+    conta.valor === previsto && !fechada
       ? { tabela: 'registros', acao: 'apagar', dados: { conta: id, mes } }
-      : { tabela: 'registros', acao: 'gravar', dados: { conta: id, mes, valor, pagaEm: null } },
+      : { tabela: 'registros', acao: 'gravar', dados },
   )
 }

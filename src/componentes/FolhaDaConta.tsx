@@ -33,7 +33,14 @@ export function FolhaDaConta({ conta, mes, aoFechar }: Props) {
       await mudar(banco, {
         tabela: 'registros',
         acao: 'gravar',
-        dados: { conta: conta.id, mes: mesDe(conta.vencimento), valor, pagaEm: conta.pagaEm },
+        dados: {
+          conta: conta.id,
+          mes: mesDe(conta.vencimento),
+          // O valor digitado é o total. O guardado é sem as compras que o app soma.
+          valor: conta.pagaEm ? valor : valor - conta.aConfirmar,
+          pagaEm: conta.pagaEm,
+          fechada: conta.fechada,
+        },
       })
     }
     aoFechar()

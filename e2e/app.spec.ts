@@ -1,6 +1,15 @@
 import { expect, test } from '@playwright/test'
 import { duasColunas, emLista, emPdf, planilha } from '../tests/faturas.ts'
-import { anotar, criarConta, emailDe, entrar, escolherArquivo, HOJE, total } from './ajuda.ts'
+import {
+  anotar,
+  arrastar,
+  criarConta,
+  emailDe,
+  entrar,
+  escolherArquivo,
+  HOJE,
+  total,
+} from './ajuda.ts'
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(HOJE)
@@ -189,6 +198,45 @@ test('gasto manual entra no total, no limite e no detalhe', async ({ page }) => 
   await expect(page.getByText('Nenhum gasto anotado neste mês.')).toBeVisible()
 })
 
+test('com a janela aberta, arrastar não move a página de trás', async ({ page, browserName }) => {
+  await page.goto('/?demo')
+  const janela = page.getByRole('dialog')
+  const conteudo = janela.locator('.folha-conteudo')
+  const descida = () => page.evaluate(() => Math.round(scrollY))
+  // Onde a página de trás está na tela, com ou sem a trava.
+  const lugar = async () => Math.round((await page.locator('main').boundingBox())?.y ?? 0)
+
+  await expect(page.getByRole('button', { name: 'Anotar gasto' })).toBeVisible()
+  await page.evaluate(() => scrollTo(0, 240))
+  await expect.poll(descida).toBe(240)
+  const antes = await lugar()
+
+  await page.getByRole('button', { name: 'Anotar gasto' }).click()
+  await janela.getByLabel('Dividir com alguém').check()
+  await janela.getByRole('radio', { name: 'Lazer' }).check()
+  await conteudo.evaluate((e) => e.scrollTo(0, e.scrollHeight))
+  const fim = await conteudo.evaluate((e) => Math.round(e.scrollTop))
+  expect(fim).toBeGreaterThan(0)
+  expect(await lugar()).toBe(antes)
+  // No app instalado, o iPhone rola a página mesmo com overflow: hidden. Só não rola o que cabe.
+  expect(
+    await page.evaluate(() => document.documentElement.scrollHeight - innerHeight),
+  ).toBeLessThanOrEqual(0)
+
+  // Só o Chrome deixa o teste arrastar o dedo.
+  if (browserName === 'chromium') {
+    await arrastar(page, 650, 350)
+    await arrastar(page, 350, 500)
+    await expect.poll(() => conteudo.evaluate((e) => Math.round(e.scrollTop))).toBeLessThan(fim)
+    expect(await lugar()).toBe(antes)
+  }
+
+  await janela.getByRole('button', { name: 'Fechar' }).click()
+  await expect(janela).toBeHidden()
+  expect(await descida()).toBe(240)
+  expect(await lugar()).toBe(antes)
+})
+
 test('sem internet abre, anota e envia depois', async ({ page, context, browser }) => {
   const email = emailDe()
   await entrar(page, email)
@@ -276,6 +324,61 @@ test('importa o Excel sem repetir o que já foi anotado', async ({ page }) => {
   await expect(page.getByText('Todas as compras desta fatura já estão anotadas.')).toBeVisible()
   await page.getByRole('button', { name: 'Concluir' }).click()
   await expect(total(page)).toHaveText(/505,80/)
+
+  // Uma compra depois do arquivo soma na fatura, e importar de novo não a perde.
+  await page.getByRole('link', { name: 'Voltar' }).click()
+  await page.getByRole('button', { name: 'Anotar gasto' }).click()
+  await page.getByLabel('Valor').fill('10,00')
+  await page.getByRole('radio', { name: 'Cartão' }).check()
+  await page.getByRole('button', { name: 'Salvar gasto' }).click()
+  await expect(page.getByText('Falta R$ 515,80')).toBeVisible()
+  await page.getByRole('link', { name: 'Importar fatura' }).click()
+  await escolherArquivo(page, 'fatura.xlsx', planilha)
+  await page.getByRole('button', { name: 'Concluir' }).click()
+  await expect(total(page)).toHaveText(/515,80/)
+  await expect(page.getByText('8 compras')).toBeVisible()
+})
+
+test('a compra no cartão aparece na fatura antes de importar', async ({ page }) => {
+  await entrar(page, emailDe())
+  for (const nome of ['Fatura do Água', 'Fatura do Sol']) {
+    await page.getByRole('button', { name: 'Adicionar conta' }).click()
+    await page.getByRole('radio', { name: 'Fatura do cartão' }).check()
+    await page.getByLabel('Nome').fill(nome)
+    await page.getByLabel('Vence no dia').fill('7')
+    await page.getByRole('button', { name: 'Salvar conta' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+  }
+  await page.getByRole('button', { name: 'Anotar gasto' }).click()
+  await expect(page.getByRole('radio', { name: 'Água' })).toBeHidden()
+  await page.getByLabel('Valor').fill('12,40')
+  await page.getByLabel('Onde foi').fill('Farmácia Vida')
+  await page.getByRole('radio', { name: 'Cartão' }).check()
+  // Com dois cartões, o app não adivinha.
+  await expect(page.getByRole('radio', { name: 'Não sei' })).toBeChecked()
+  await page.getByRole('radio', { name: 'Água' }).check()
+  await page.getByRole('button', { name: 'Salvar gasto' }).click()
+  await expect(page.getByText('Falta R$ 12,40')).toBeVisible()
+
+  await page.getByRole('link', { name: /^Fatura do Água/ }).click()
+  await expect(total(page)).toHaveText(/12,40/)
+  await expect(page.getByText('1 compra que ainda não veio no arquivo')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Importar fatura' })).toBeVisible()
+
+  // O valor digitado é o total, e não mais uma parcela dele.
+  await page.getByRole('button', { name: 'Mudar o valor' }).click()
+  await page.getByLabel('Valor em janeiro').fill('30,00')
+  await page.getByRole('button', { name: 'Salvar valor' }).click()
+  await expect(total(page)).toHaveText(/30,00/)
+
+  await page.getByRole('button', { name: 'Farmácia Vida' }).click()
+  await page.getByRole('radio', { name: 'Sol' }).check()
+  await page.getByRole('button', { name: 'Salvar gasto' }).click()
+  await expect(page.getByText('Nenhuma compra ainda')).toBeVisible()
+  await expect(total(page)).toHaveText(/17,60/)
+  await page.getByRole('link', { name: 'Voltar' }).click()
+  await page.getByRole('link', { name: /^Fatura do Sol/ }).click()
+  await expect(page.getByRole('button', { name: 'Farmácia Vida' })).toBeVisible()
 })
 
 test('gasto dividido: a fatura mostra tudo, o mês só a minha parte', async ({ page }) => {
@@ -393,6 +496,11 @@ test('a compra que o iPhone envia entra sozinha, e a duvidosa espera', async ({
   request,
 }) => {
   await entrar(page, emailDe())
+  await page.getByRole('button', { name: 'Adicionar conta' }).click()
+  await page.getByRole('radio', { name: 'Fatura do cartão' }).check()
+  await page.getByLabel('Nome').fill('Fatura do Água')
+  await page.getByLabel('Vence no dia').fill('7')
+  await page.getByRole('button', { name: 'Salvar conta' }).click()
   await page.getByRole('link', { name: 'Ajustes' }).click()
   await page.getByRole('link', { name: 'Configurar' }).click()
   await expect(page.getByText('Ainda não configurada.')).toBeVisible()
@@ -404,13 +512,19 @@ test('a compra que o iPhone envia entra sozinha, e a duvidosa espera', async ({
   const enviar = (p_chave: string, p_texto: string) =>
     request.post('http://localhost:4191/rest/v1/rpc/anotar', { data: { p_chave, p_texto } })
   expect((await enviar('outra', 'R$ 23,45 em Padaria Aurora')).status()).toBe(403)
-  expect((await enviar(chave, 'R$ 23,45 em Padaria Aurora')).ok()).toBe(true)
+  const compra = 'R$ 23,45 em Padaria Aurora no cartão Agua Visa'
+  expect((await enviar(chave, compra)).ok()).toBe(true)
   expect((await enviar(chave, 'Compra de R$ 60,00 em análise na LOJA SOL')).ok()).toBe(true)
 
   // A hora da compra é a do servidor, que não segue o relógio do teste.
   await page.clock.setFixedTime(new Date())
   await page.goto('/')
   await expect(total(page)).toHaveText(/23,45/)
+  await page.getByRole('link', { name: 'Ver onde gastei' }).click()
+  await page.getByRole('button', { name: /^Padaria Aurora/ }).click()
+  await expect(page.getByRole('radio', { name: 'Água' })).toBeChecked()
+  await page.getByRole('button', { name: 'Fechar' }).click()
+  await page.getByRole('link', { name: 'Voltar' }).click()
   await page.getByRole('button', { name: /em análise na LOJA SOL/ }).click()
   await expect(page.getByLabel('Valor')).toHaveValue(/60,00/)
   await expect(page.getByRole('radio', { name: 'Cartão' })).toBeChecked()

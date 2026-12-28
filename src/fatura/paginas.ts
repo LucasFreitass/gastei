@@ -91,6 +91,7 @@ function lerEmDuasColunas(paginas: Texto[][], texto: string): Fatura {
     vencimento,
     total: lerReais(total),
     linhas,
+    fechada: true,
     diferenca: diferencaDe(linhas, achar(texto, `Total dos lançamentos atuais (${REAIS})`)),
   }
 }
@@ -118,6 +119,7 @@ function lerEmLista(linhasDoPdf: string[], texto: string): Fatura {
     vencimento,
     total: lerReais(total),
     linhas,
+    fechada: true,
     diferenca: diferencaDe(linhas, achar(texto, `Total de compras[^\\n]* (${REAIS})`)),
   }
 }
