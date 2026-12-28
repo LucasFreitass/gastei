@@ -3,8 +3,14 @@ import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import { Banco, type Mudanca, mudar } from '../src/dados/banco.ts'
 import { type Nuvem, sincronizar } from '../src/dados/sincronizar.ts'
-import { type Ajustes, type Conta, type Gasto, SEM_AJUSTES } from '../src/dominio/tipos.ts'
-import { conta, gasto } from './fabrica.ts'
+import {
+  type Ajustes,
+  type Conta,
+  type Gasto,
+  type Registro,
+  SEM_AJUSTES,
+} from '../src/dominio/tipos.ts'
+import { conta, gasto, registro } from './fabrica.ts'
 import { como, criarPessoa, criarPostgres, nuvemDe } from './postgres.ts'
 
 let pg: PGlite
@@ -36,7 +42,13 @@ describe('cópia no aparelho e nuvem', () => {
       fatura: { conta: moto.id, mes: '2027-02' },
       divisao: { minhaParte: 0, com: 'Bia', devolvida: false },
     })
-    const registro = { conta: moto.id, mes: '2027-01', valor: 71830, pagaEm: '2027-01-08' }
+    const registro = {
+      conta: moto.id,
+      mes: '2027-01',
+      valor: 71830,
+      pagaEm: '2027-01-08',
+      fechada: false,
+    }
     const ajustes = {
       limiteDiaADia: 160000,
       nomes: { Outros: 'Diversos', Roupas: 'Roupas' },
@@ -80,6 +92,30 @@ describe('cópia no aparelho e nuvem', () => {
     expect(depois.contas).toEqual([{ ...azul, valor: 5 }])
     const semCor = await nuvem.sincronizar([gravarConta({ ...azul, cor: null })])
     expect(semCor.contas).toEqual([{ ...azul, cor: null }])
+  })
+
+  test('a compra guarda o cartão antes de ter a fatura', async () => {
+    const compra = gasto({ fatura: { conta: crypto.randomUUID(), mes: null } })
+    expect((await nuvem.sincronizar([gravarGasto(compra)])).gastos).toEqual([compra])
+    // Um mês sem o cartão não diz nada.
+    const semCartao = { ...compra, fatura: { conta: null, mes: '2027-02' } }
+    await expect(nuvem.sincronizar([gravarGasto(semCartao as unknown as Gasto)])).rejects.toThrow(
+      'gastos_fatura_check',
+    )
+  })
+
+  test('uma versão antiga do app não reabre uma fatura fechada', async () => {
+    const cartao = conta({ tipo: 'fatura' })
+    const fechada = registro({ conta: cartao.id, valor: -300, fechada: true })
+    const { fechada: _, ...antigo } = { ...fechada, valor: 500 }
+    await nuvem.sincronizar([
+      gravarConta(cartao),
+      { tabela: 'registros', acao: 'gravar', dados: fechada },
+    ])
+    const { registros } = await nuvem.sincronizar([
+      { tabela: 'registros', acao: 'gravar', dados: antigo as Registro },
+    ])
+    expect(registros).toEqual([{ ...fechada, valor: 500 }])
   })
 
   test('sem internet, o gasto fica na tela e na fila', async () => {
@@ -127,7 +163,7 @@ describe('cópia no aparelho e nuvem', () => {
     await mudar(celular, gravarConta(internet), {
       tabela: 'registros',
       acao: 'gravar',
-      dados: { conta: internet.id, mes: '2027-01', valor: 1, pagaEm: null },
+      dados: { conta: internet.id, mes: '2027-01', valor: 1, pagaEm: null, fechada: false },
     })
     await sincronizar(nuvem, celular)
     await sincronizar(nuvem, computador)
@@ -146,7 +182,13 @@ describe('cópia no aparelho e nuvem', () => {
       {
         tabela: 'registros',
         acao: 'gravar',
-        dados: { conta: crypto.randomUUID(), mes: '2027-01', valor: 1, pagaEm: null },
+        dados: {
+          conta: crypto.randomUUID(),
+          mes: '2027-01',
+          valor: 1,
+          pagaEm: null,
+          fechada: false,
+        },
       },
       gravarGasto(gasto()),
     )
@@ -168,7 +210,7 @@ describe('permissões no banco', () => {
       {
         tabela: 'registros',
         acao: 'gravar',
-        dados: { conta: minha.id, mes: '2027-01', valor: 5, pagaEm: null },
+        dados: { conta: minha.id, mes: '2027-01', valor: 5, pagaEm: null, fechada: false },
       },
       { tabela: 'ajustes', acao: 'gravar', dados: { ...SEM_AJUSTES, limiteDiaADia: 100 } },
     ])

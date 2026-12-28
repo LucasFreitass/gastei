@@ -18,8 +18,9 @@ export async function anotarRecebidos(banco: Banco): Promise<void> {
   if (recebidos.length === 0) return
 
   const aprendidas = aprender(await banco.gastos.toArray())
+  const contas = await banco.contas.toArray()
   const mudancas = recebidos.flatMap((recebido) => {
-    const gasto = gastoDoRecebido(recebido, aprendidas)
+    const gasto = gastoDoRecebido(recebido, aprendidas, contas)
     return gasto ? trocarPorGasto(recebido, gasto) : []
   })
   if (mudancas.length > 0) await mudar(banco, ...mudancas)

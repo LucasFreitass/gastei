@@ -30,6 +30,7 @@ export function lerCsv(texto: string, nomeDoArquivo: string): Fatura {
     vencimento: /\d{4}-\d{2}-\d{2}/.exec(nomeDoArquivo)?.[0] ?? null,
     total: somar(linhas),
     linhas,
+    fechada: false,
     diferenca: null,
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { avisoDeLimite, avisoDeVencimento } from '../src/dominio/avisos.ts'
 import { type Conta, type Gasto, type Registro, SEM_AJUSTES } from '../src/dominio/tipos.ts'
-import { conta, gasto } from './fabrica.ts'
+import { conta, gasto, registro } from './fabrica.ts'
 
 /** O espaço depois de "R$" é um que não quebra linha. */
 const limpo = <T>(aviso: T): T => JSON.parse(JSON.stringify(aviso).replaceAll('\u00a0', ' '))
@@ -26,13 +26,25 @@ describe('contas a vencer', () => {
   })
 
   test('uma conta paga não aparece', () => {
-    const paga = { conta: aluguel.id, mes: '2027-02', valor: 135000, pagaEm: '2027-02-05' }
+    const paga = {
+      conta: aluguel.id,
+      mes: '2027-02',
+      valor: 135000,
+      pagaEm: '2027-02-05',
+      fechada: false,
+    }
     expect(avisar('2027-02-10', [aluguel], [paga])).toBeNull()
     expect(avisar('2027-02-10', [aluguel, internet], [paga])?.titulo).toBe('Internet vence amanhã')
   })
 
   test('várias contas saem em um aviso só, com o valor daquele mês', () => {
-    const ajustada = { conta: aluguel.id, mes: '2027-02', valor: 140000, pagaEm: null }
+    const ajustada = {
+      conta: aluguel.id,
+      mes: '2027-02',
+      valor: 140000,
+      pagaEm: null,
+      fechada: false,
+    }
     expect(avisar('2027-02-09', [aluguel, fatura], [ajustada])).toMatchObject({
       titulo: '2 contas vencem amanhã',
       texto: 'Aluguel, R$ 1.400,00\nFatura',
@@ -40,6 +52,20 @@ describe('contas a vencer', () => {
     expect(avisar('2027-02-10', [aluguel, internet])).toMatchObject({
       titulo: '2 contas vencem até amanhã',
       texto: 'Hoje: Aluguel, R$ 1.350,00\nAmanhã: Internet, R$ 89,90',
+    })
+  })
+
+  test('a fatura já conta as compras feitas depois do arquivo', () => {
+    const compra = gasto({
+      data: '2027-01-20',
+      valor: 1050,
+      fatura: { conta: fatura.id, mes: null },
+    })
+    const importada = registro({ conta: fatura.id, mes: '2027-02', valor: 90000 })
+    const dados = { contas: [fatura], registros: [importada], ajustes: SEM_AJUSTES }
+    expect(limpo(avisoDeVencimento({ ...dados, gastos: [compra] }, '2027-02-09'))).toMatchObject({
+      titulo: 'Fatura vence amanhã',
+      texto: 'R$ 910,50',
     })
   })
 

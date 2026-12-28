@@ -5,14 +5,14 @@ import { FolhaDaConta } from '../componentes/FolhaDaConta.tsx'
 import { ListaDeGastos } from '../componentes/ListaDeGastos.tsx'
 import { Selo } from '../componentes/Selo.tsx'
 import { banco } from '../dados/atual.ts'
-import { faturaDe } from '../dominio/contas.ts'
+import { comprasSemArquivo, faturaDe } from '../dominio/contas.ts'
 import { diaEMes, nomeDoMes } from '../dominio/datas.ts'
 import { formatar, somar } from '../dominio/dinheiro.ts'
 import { minhaParte, valorInteiro } from '../dominio/divisao.ts'
 import type { ContaDoMes, Mes } from '../dominio/tipos.ts'
 import { useHoje, useMes } from '../ganchos.ts'
 
-/** As compras que vieram em uma fatura, com o valor que o cartão cobrou. */
+/** As compras de uma fatura, com o valor que o cartão cobrou. */
 export function TelaDaFatura({ mes, id }: { mes: Mes; id: string }) {
   const dados = useMes(mes)
   if (!dados) return null
@@ -24,13 +24,22 @@ function Fatura({ conta, mes }: { conta: ContaDoMes; mes: Mes }) {
   const hoje = useHoje()
   const [mudando, setMudando] = useState(false)
   const fatura = faturaDe(conta)
-  const gastos = useLiveQuery(
-    () =>
+  const compras = useLiveQuery(async () => {
+    const [inteira, registros, doArquivo, semArquivo] = await Promise.all([
+      banco.contas.get(fatura.conta),
+      banco.registros.toArray(),
       banco.gastos.where('[fatura.conta+fatura.mes]').equals([fatura.conta, fatura.mes]).toArray(),
-    [fatura.conta, fatura.mes],
-  )
-  if (!gastos) return null
+      banco.gastos.filter((gasto) => gasto.fatura?.mes === null).toArray(),
+    ])
+    return {
+      doArquivo,
+      semArquivo: inteira ? comprasSemArquivo(inteira, fatura.mes, semArquivo, registros) : [],
+    }
+  }, [fatura.conta, fatura.mes])
+  if (!compras) return null
 
+  const { doArquivo, semArquivo } = compras
+  const gastos = [...doArquivo, ...semArquivo]
   const soma = somar(gastos)
   const dividida = gastos.some(({ divisao }) => divisao)
 
@@ -60,6 +69,15 @@ function Fatura({ conta, mes }: { conta: ContaDoMes; mes: Mes }) {
           )}
         </dl>
       )}
+      {semArquivo.length > 0 && !conta.pagaEm && (
+        <p className="apoio">
+          O valor já conta {formatar(conta.aConfirmar)} de{' '}
+          {semArquivo.length === 1
+            ? '1 compra que ainda não veio'
+            : `${semArquivo.length} compras que ainda não vieram`}{' '}
+          no arquivo da fatura.
+        </p>
+      )}
       {gastos.length > 0 && soma !== conta.valor && (
         <p className="apoio">
           {soma > conta.valor
@@ -69,7 +87,7 @@ function Fatura({ conta, mes }: { conta: ContaDoMes; mes: Mes }) {
       )}
       <div className="linha">
         <Link href="/importar" className="atalho">
-          {gastos.length > 0 ? 'Importar de novo' : 'Importar fatura'}
+          {doArquivo.length > 0 ? 'Importar de novo' : 'Importar fatura'}
         </Link>
         <button type="button" className="discreto" onClick={() => setMudando(true)}>
           Mudar o valor
@@ -98,7 +116,8 @@ function Fatura({ conta, mes }: { conta: ContaDoMes; mes: Mes }) {
             <h2>Nenhuma compra ainda</h2>
             <p className="apoio">
               Importe o arquivo desta fatura (Excel, CSV ou PDF) para ver cada compra. As que você
-              já anotou entram aqui também, sem repetir.
+              já anotou entram também, sem repetir. Ao anotar um gasto no cartão, você também pode
+              escolher esta fatura.
             </p>
           </section>
         </>

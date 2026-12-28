@@ -22,6 +22,12 @@ export function somarMeses(mes: Mes, quantos: number): Mes {
   return `${Math.floor(total / 12)}-${doisDigitos((total % 12) + 1)}`
 }
 
+const UM_DIA = 24 * 60 * 60 * 1000
+
+/** Quantos dias vão de uma data até a outra. */
+export const diasEntre = (de: Data, ate: Data): number =>
+  (Date.parse(ate) - Date.parse(de)) / UM_DIA
+
 /** Quantos meses vão de um mês até o outro. */
 export function mesesEntre(de: Mes, ate: Mes): number {
   const [anoDe, mesInicial] = partes(de)

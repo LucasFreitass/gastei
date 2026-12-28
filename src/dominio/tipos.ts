@@ -35,10 +35,11 @@ export interface Parcela {
   total: number
 }
 
-/** A fatura em que uma compra veio: a conta e o mês em que ela vence. */
+/** A fatura de uma compra no cartão. */
 export interface FaturaDoGasto {
   conta: string
-  mes: Mes
+  /** Mês em que ela vence. Nulo enquanto a compra não vem em um arquivo importado. */
+  mes: Mes | null
 }
 
 /** Um gasto dividido com alguém, que vai devolver o resto. */
@@ -59,7 +60,7 @@ export interface Gasto {
   origem: Origem
   meio: Meio
   parcela: Parcela | null
-  /** Nulo até a fatura ser importada. */
+  /** Nulo quando não é do cartão ou não se sabe de qual. */
   fatura: FaturaDoGasto | null
   /** Nulo quando o gasto é todo meu. O valor continua sendo o da compra inteira. */
   divisao: Divisao | null
@@ -96,8 +97,14 @@ export interface Registro {
   conta: string
   /** Mês do vencimento. */
   mes: Mes
+  /**
+   * Em uma fatura, é sem as compras que ainda não vieram em um arquivo. Fica
+   * negativo se a pessoa digitar um valor menor que a soma delas.
+   */
   valor: Centavos
   pagaEm: Data | null
+  /** A fatura fechada foi importada: o que não veio nela é da próxima. */
+  fechada: boolean
 }
 
 /** Uma conta já calculada para um mês, pronta para mostrar. */
@@ -106,8 +113,11 @@ export interface ContaDoMes {
   nome: string
   tipo: Conta['tipo']
   valor: Centavos
+  /** Em uma fatura, a soma das compras que ainda não vieram em um arquivo. */
+  aConfirmar: Centavos
   vencimento: Data
   pagaEm: Data | null
+  fechada: boolean
   parcela: Parcela | null
   cor: Cor | null
 }
@@ -175,6 +185,8 @@ export interface Fatura {
   /** O que falta pagar dela. */
   total: Centavos
   linhas: LinhaDaFatura[]
+  /** O arquivo é o da fatura fechada, que não muda mais. */
+  fechada: boolean
   /** Quanto a soma das linhas difere do que o arquivo diz. Nulo se ele não diz. */
   diferenca: Centavos | null
 }

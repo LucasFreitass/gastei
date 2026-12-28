@@ -1,5 +1,5 @@
 import { mesmaFatura } from './contas.ts'
-import { dataNoMes, mesDe } from './datas.ts'
+import { dataNoMes, diasEntre, mesDe } from './datas.ts'
 import type { Data, FaturaDoGasto, Gasto, LinhaDaFatura, Mes, Parcela } from './tipos.ts'
 
 export interface Conciliacao {
@@ -14,9 +14,6 @@ export interface Conciliacao {
 const TOLERANCIA_EM_DIAS = 3
 /** Uma compra pode levar dois dias para aparecer na fatura aberta. */
 const ATRASO_EM_DIAS = 2
-const UM_DIA = 24 * 60 * 60 * 1000
-
-const diasEntre = (de: Data, ate: Data) => (Date.parse(ate) - Date.parse(de)) / UM_DIA
 
 const mesmaParcela = (a: Parcela | null, b: Parcela | null) =>
   a?.numero === b?.numero && a?.total === b?.total
@@ -40,7 +37,8 @@ export function datarParcelas(linhas: LinhaDaFatura[], mes: Mes): LinhaDaFatura[
  *
  * Um gasto que já veio em outra fatura só casa com uma linha idêntica. É o caso
  * de quem importou na conta errada e importa de novo na certa. Uma compra
- * parecida em outro cartão é outra compra.
+ * parecida em outro cartão é outra compra. O que ainda não veio em nenhuma pode
+ * casar em qualquer mês do mesmo cartão, porque o mês dele é só uma previsão.
  */
 export function conciliar(
   fatura: LinhaDaFatura[],
@@ -48,8 +46,10 @@ export function conciliar(
   desta: FaturaDoGasto | null,
 ): Conciliacao {
   const noCartao = gastos.filter((gasto) => gasto.meio === 'cartao')
-  const deOutra = (gasto: Gasto) =>
-    Boolean(desta && gasto.fatura) && !mesmaFatura(gasto.fatura, desta)
+  const deOutra = ({ fatura }: Gasto) =>
+    desta !== null &&
+    fatura !== null &&
+    (fatura.mes === null ? fatura.conta !== desta.conta : !mesmaFatura(fatura, desta))
 
   const candidatos = fatura
     .flatMap((linha) =>
@@ -90,9 +90,9 @@ export function conciliar(
   const noPeriodo = periodoDe(fatura)
   const deveriaEstar = (gasto: Gasto) => {
     // Estava nesta fatura na última importação e não está mais.
-    if (gasto.fatura) return desta !== null && mesmaFatura(gasto.fatura, desta)
+    if (gasto.fatura?.mes) return desta !== null && mesmaFatura(gasto.fatura, desta)
     // O que veio de um arquivo já foi confirmado por ele, que pode ser de outro cartão.
-    return gasto.origem !== 'importacao' && noPeriodo(gasto.data)
+    return gasto.origem !== 'importacao' && !deOutra(gasto) && noPeriodo(gasto.data)
   }
   return {
     casados,

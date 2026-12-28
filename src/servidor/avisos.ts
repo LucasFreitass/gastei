@@ -118,7 +118,7 @@ export function criarServico({
     const aprendidas = aprender(estado.gastos)
     // A compra que acabou de chegar ainda não virou gasto, porque o app não abriu.
     const recebidos = estado.recebidos.flatMap((recebido) => {
-      const gasto = gastoDoRecebido(recebido, aprendidas)
+      const gasto = gastoDoRecebido(recebido, aprendidas, estado.contas)
       return gasto ? [{ ...gasto, data: diaNoBrasil(recebido.recebidoEm) }] : []
     })
     const dados = {

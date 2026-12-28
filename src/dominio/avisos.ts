@@ -29,7 +29,7 @@ export function avisoDeVencimento(dados: Dados, hoje: Data): AvisoPronto | null 
   const amanha = diaSeguinte(hoje)
   const meses = new Set([mesQueFecha(hoje), mesQueFecha(amanha)])
   const contas = [...meses]
-    .flatMap((mes) => contasDoMes(dados.contas, dados.registros, mes))
+    .flatMap((mes) => contasDoMes(dados.contas, dados.registros, mes, dados.gastos))
     .filter(({ vencimento, pagaEm }) => !pagaEm && (vencimento === hoje || vencimento === amanha))
 
   const [primeira] = contas

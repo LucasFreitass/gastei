@@ -6,7 +6,7 @@ import { renovarAvisos } from './dados/avisos.ts'
 import { enviarAgora, lerEnvio, ouvirEnvio } from './dados/envio.ts'
 import { listarCategorias } from './dominio/categorias.ts'
 import { contasDoMes, entradasDoMes } from './dominio/contas.ts'
-import { diaDeHoje, somarMeses } from './dominio/datas.ts'
+import { diaDeHoje } from './dominio/datas.ts'
 import { somar } from './dominio/dinheiro.ts'
 import { resumirMes } from './dominio/mes.ts'
 import {
@@ -46,14 +46,15 @@ export const useCategorias = (): Categoria[] => listarCategorias(useAjustes().no
 /** Tudo o que se sabe de um mês, ou undefined enquanto o banco não responde. */
 export function useMes(mes: Mes) {
   return useLiveQuery(async () => {
-    const [contas, registros, gastos, ajustes, antigo] = await Promise.all([
+    const [contas, registros, gastos, semArquivo, ajustes, antigo] = await Promise.all([
       banco.contas.toArray(),
-      banco.registros.where('mes').anyOf(mes, somarMeses(mes, 1)).toArray(),
+      banco.registros.toArray(),
       banco.gastos.where('data').startsWith(mes).toArray(),
+      banco.gastos.filter(({ fatura }) => fatura?.mes === null).toArray(),
       lerAjustes(banco),
       banco.historico.get(mes),
     ])
-    const doMes = contasDoMes(contas, registros, mes)
+    const doMes = contasDoMes(contas, registros, mes, semArquivo)
     const { limiteDiaADia } = ajustes
     const entradas = entradasDoMes(contas, registros, mes)
     return {

@@ -13,7 +13,7 @@ export function recebimento(entrada: ContaDoMes, dia: Data, separar: Parte | nul
     {
       tabela: 'registros',
       acao: 'gravar',
-      dados: { conta: id, mes: mesDe(vencimento), valor, pagaEm: dia },
+      dados: { conta: id, mes: mesDe(vencimento), valor, pagaEm: dia, fechada: false },
     },
     ...(parte ? [{ tabela: 'contas', acao: 'gravar', dados: parte } as const] : []),
   ]
