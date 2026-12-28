@@ -38,3 +38,24 @@ export const escolherArquivo = (page: Page, name: string, conteudo: Uint8Array) 
     mimeType: 'application/octet-stream',
     buffer: Buffer.from(conteudo),
   })
+
+/**
+ * Arrasta o dedo na vertical, ponto a ponto. O gesto pronto do Chrome
+ * (Input.synthesizeScrollGesture) não move o dedo no Linux.
+ */
+export async function arrastar(page: Page, de: number, ate: number) {
+  const dedo = await page.context().newCDPSession(page)
+  const tocar = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+    dedo.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: y === undefined ? [] : [{ x: 200, y }],
+    })
+  const PASSOS = 12
+  await tocar('touchStart', de)
+  for (let passo = 1; passo <= PASSOS; passo++) {
+    await page.waitForTimeout(16)
+    await tocar('touchMove', de + ((ate - de) * passo) / PASSOS)
+  }
+  await tocar('touchEnd')
+  await dedo.detach()
+}

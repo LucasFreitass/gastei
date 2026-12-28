@@ -1,6 +1,15 @@
 import { expect, test } from '@playwright/test'
 import { duasColunas, emLista, emPdf, planilha } from '../tests/faturas.ts'
-import { anotar, criarConta, emailDe, entrar, escolherArquivo, HOJE, total } from './ajuda.ts'
+import {
+  anotar,
+  arrastar,
+  criarConta,
+  emailDe,
+  entrar,
+  escolherArquivo,
+  HOJE,
+  total,
+} from './ajuda.ts'
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(HOJE)
@@ -216,17 +225,8 @@ test('com a janela aberta, arrastar não move a página de trás', async ({ page
 
   // Só o Chrome deixa o teste arrastar o dedo.
   if (browserName === 'chromium') {
-    const dedo = await page.context().newCDPSession(page)
-    const arrastar = (yDistance: number) =>
-      dedo.send('Input.synthesizeScrollGesture', {
-        x: 200,
-        y: 500,
-        yDistance,
-        gestureSourceType: 'touch',
-      })
-    await arrastar(-300)
-    await arrastar(150)
-    // A posição chega à página depois do gesto. Só então dá para saber quem rolou.
+    await arrastar(page, 650, 350)
+    await arrastar(page, 350, 500)
     await expect.poll(() => conteudo.evaluate((e) => Math.round(e.scrollTop))).toBeLessThan(fim)
     expect(await lugar()).toBe(antes)
   }
