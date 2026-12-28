@@ -1,5 +1,6 @@
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import { useTelaLarga } from '../ganchos.ts'
+import { prenderFundo } from './fundo.ts'
 
 interface Props {
   titulo: string
@@ -22,7 +23,12 @@ export function Folha({ titulo, aoFechar, children }: Props) {
     if (!dialogo.open) dialogo.showModal()
     // Com teclado, dá para digitar direto. No celular, o teclado cobriria a folha.
     if (larga.current) dialogo.querySelector<HTMLInputElement>('input:not([type=radio])')?.focus()
-    return () => dialogo.close()
+    // Na tela larga, as colunas ficam presas ao rolar e sairiam do lugar.
+    const soltar = larga.current ? undefined : prenderFundo()
+    return () => {
+      dialogo.close()
+      soltar?.()
+    }
   }, [])
 
   return (

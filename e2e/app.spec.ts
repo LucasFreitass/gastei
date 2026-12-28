@@ -189,6 +189,54 @@ test('gasto manual entra no total, no limite e no detalhe', async ({ page }) => 
   await expect(page.getByText('Nenhum gasto anotado neste mês.')).toBeVisible()
 })
 
+test('com a janela aberta, arrastar não move a página de trás', async ({ page, browserName }) => {
+  await page.goto('/?demo')
+  const janela = page.getByRole('dialog')
+  const conteudo = janela.locator('.folha-conteudo')
+  const descida = () => page.evaluate(() => Math.round(scrollY))
+  // Onde a página de trás está na tela, com ou sem a trava.
+  const lugar = async () => Math.round((await page.locator('main').boundingBox())?.y ?? 0)
+
+  await expect(page.getByRole('button', { name: 'Anotar gasto' })).toBeVisible()
+  await page.evaluate(() => scrollTo(0, 240))
+  await expect.poll(descida).toBe(240)
+  const antes = await lugar()
+
+  await page.getByRole('button', { name: 'Anotar gasto' }).click()
+  await janela.getByLabel('Dividir com alguém').check()
+  await janela.getByRole('radio', { name: 'Lazer' }).check()
+  await conteudo.evaluate((e) => e.scrollTo(0, e.scrollHeight))
+  const fim = await conteudo.evaluate((e) => Math.round(e.scrollTop))
+  expect(fim).toBeGreaterThan(0)
+  expect(await lugar()).toBe(antes)
+  // No app instalado, o iPhone rola a página mesmo com overflow: hidden. Só não rola o que cabe.
+  expect(
+    await page.evaluate(() => document.documentElement.scrollHeight - innerHeight),
+  ).toBeLessThanOrEqual(0)
+
+  // Só o Chrome deixa o teste arrastar o dedo.
+  if (browserName === 'chromium') {
+    const dedo = await page.context().newCDPSession(page)
+    const arrastar = (yDistance: number) =>
+      dedo.send('Input.synthesizeScrollGesture', {
+        x: 200,
+        y: 500,
+        yDistance,
+        gestureSourceType: 'touch',
+      })
+    await arrastar(-300)
+    expect(await lugar()).toBe(antes)
+    await arrastar(150)
+    expect(await lugar()).toBe(antes)
+    expect(await conteudo.evaluate((e) => Math.round(e.scrollTop))).toBeLessThan(fim)
+  }
+
+  await janela.getByRole('button', { name: 'Fechar' }).click()
+  await expect(janela).toBeHidden()
+  expect(await descida()).toBe(240)
+  expect(await lugar()).toBe(antes)
+})
+
 test('sem internet abre, anota e envia depois', async ({ page, context, browser }) => {
   const email = emailDe()
   await entrar(page, email)
